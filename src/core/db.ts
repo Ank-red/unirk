@@ -78,12 +78,19 @@ export async function initializeAndLoadStore(
   );
 }
 
+/**
+ * Svelte 5 の `$state` Proxy 等を含むオブジェクトを IndexedDB 保存可能なプレーンオブジェクトへ複製する
+ */
+export function clonePlain<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 /** アイテムを新規作成または更新する */
 export async function upsertItem(
   item: UnirkItem,
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
-  await db.items.put(structuredClone(item));
+  await db.items.put(clonePlain(item));
 }
 
 /** アイテムを削除する */
@@ -99,7 +106,7 @@ export async function upsertTag(
   tag: UnirkTag,
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
-  await db.tags.put(structuredClone(tag));
+  await db.tags.put(clonePlain(tag));
 }
 
 /** タグを削除し、参照中アイテムの tags 配列からも該当 ID を切り離す */
@@ -112,7 +119,7 @@ export async function deleteTagAndDetach(
     const affected = await db.items.where("tags").equals(tagId).toArray();
     for (const item of affected) {
       const updated: UnirkItem = {
-        ...structuredClone(item),
+        ...clonePlain(item),
         tags: item.tags.filter((id) => id !== tagId),
       };
       await db.items.put(updated);
@@ -125,7 +132,7 @@ export async function upsertContext(
   context: UnirkContext,
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
-  await db.contexts.put(structuredClone(context));
+  await db.contexts.put(clonePlain(context));
 }
 
 /** コンテキストを削除し、参照中アイテムの contextIds 配列からも該当 ID を切り離す */
@@ -141,7 +148,7 @@ export async function deleteContextAndDetach(
       .toArray();
     for (const item of affected) {
       const updated: UnirkItem = {
-        ...structuredClone(item),
+        ...clonePlain(item),
         contextIds: item.contextIds.filter((id) => id !== contextId),
       };
       await db.items.put(updated);
@@ -154,7 +161,7 @@ export async function saveSettings(
   settings: UnirkSettings,
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
-  await db.settings.put(structuredClone(settings));
+  await db.settings.put(clonePlain(settings));
 }
 
 /**
@@ -179,10 +186,10 @@ export async function restoreBackupAtomically(
       ]);
 
       await Promise.all([
-        db.contexts.bulkPut(structuredClone(payload.contexts)),
-        db.tags.bulkPut(structuredClone(payload.tags)),
-        db.items.bulkPut(structuredClone(payload.items)),
-        db.settings.put(structuredClone(payload.settings)),
+        db.contexts.bulkPut(clonePlain(payload.contexts)),
+        db.tags.bulkPut(clonePlain(payload.tags)),
+        db.items.bulkPut(clonePlain(payload.items)),
+        db.settings.put(clonePlain(payload.settings)),
       ]);
     },
   );
@@ -201,9 +208,9 @@ export async function seedDemoDatasetToDb(
 ): Promise<void> {
   await db.transaction("rw", db.contexts, db.tags, db.items, async () => {
     await Promise.all([
-      db.contexts.bulkPut(structuredClone(dataset.contexts)),
-      db.tags.bulkPut(structuredClone(dataset.tags)),
-      db.items.bulkPut(structuredClone(dataset.items)),
+      db.contexts.bulkPut(clonePlain(dataset.contexts)),
+      db.tags.bulkPut(clonePlain(dataset.tags)),
+      db.items.bulkPut(clonePlain(dataset.items)),
     ]);
   });
 }

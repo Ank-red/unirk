@@ -339,15 +339,17 @@ export function createBackupPayload(
   },
   exportedAt: string = new Date().toISOString(),
 ): UnirkBackupPayload {
-  return structuredClone({
-    schemaVersion: 1,
-    exportedAt,
-    appTitle: "UNIRK",
-    items: [...data.items],
-    tags: [...data.tags],
-    contexts: [...data.contexts],
-    settings: { ...data.settings, id: "default" },
-  });
+  return JSON.parse(
+    JSON.stringify({
+      schemaVersion: 1,
+      exportedAt,
+      appTitle: "UNIRK",
+      items: [...data.items],
+      tags: [...data.tags],
+      contexts: [...data.contexts],
+      settings: { ...data.settings, id: "default" },
+    }),
+  ) as UnirkBackupPayload;
 }
 
 /**

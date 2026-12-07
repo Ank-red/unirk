@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { parseAndValidateBackup, serializeBackup } from "../src/core/backup.ts";
+import { types } from "node:util";
+import {
+  createBackupPayload,
+  parseAndValidateBackup,
+  serializeBackup,
+} from "../src/core/backup.ts";
 import { createDemoDataset, DEFAULT_SETTINGS } from "../src/core/seedData.ts";
 
 describe("JSON バックアップ＆バリデーション付き復元 (backup)", () => {
@@ -96,5 +101,29 @@ describe("JSON バックアップ＆バリデーション付き復元 (backup)",
 
     const res = parseAndValidateBackup(JSON.stringify(dupTagPayload));
     expect(res.ok).toBe(false);
+  });
+
+  test("Proxy ラップされたストア状態を createBackupPayload に渡してもエラーなくプレーン化される", () => {
+    const dataset = createDemoDataset(new Date("2026-12-07T09:00:00.000Z"));
+    const proxiedItems = new Proxy(
+      dataset.items.map((item) => new Proxy(item, {})),
+      {},
+    );
+    const proxiedSettings = new Proxy({ ...DEFAULT_SETTINGS }, {});
+
+    const payload = createBackupPayload(
+      {
+        items: proxiedItems,
+        tags: new Proxy(dataset.tags, {}),
+        contexts: new Proxy(dataset.contexts, {}),
+        settings: proxiedSettings,
+      },
+      "2026-12-07T14:20:00.000Z",
+    );
+
+    expect(types.isProxy(payload)).toBe(false);
+    expect(types.isProxy(payload.items)).toBe(false);
+    expect(types.isProxy(payload.settings)).toBe(false);
+    expect(payload.items).toHaveLength(dataset.items.length);
   });
 });
