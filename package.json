@@ -2,7 +2,7 @@
   "name": "unirk",
   "appTitle": "UNIRK",
   "private": true,
-  "version": "0.1.0-pre.1",
+  "version": "0.1.0-pre.2",
   "type": "module",
   "description": "あらゆる個人情報を一元管理するローカルファースト・ライフ＆タスク管理 PWA",
   "author": {
