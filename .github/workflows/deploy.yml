@@ -1,0 +1,37 @@
+name: 公開ページのデプロイ
+
+on:
+  push:
+    branches:
+      - prime
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Bunのセットアップ
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: パッケージのインストール
+        run: bun install --frozen-lockfile
+
+      - name: 型・構文・フォーマットチェック
+        run: bun run check:ci
+
+      - name: ビルド処理
+        run: bun run build
+
+      - name: Cloudflare Pagesに公開
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=unirk --branch=prime

@@ -1,0 +1,52 @@
+import { createAppDefines } from "@ankred/toolkit-dev/vite";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+import packageJson from "./package.json" with { type: "json" };
+
+export default defineConfig(() => ({
+  plugins: [
+    svelte(),
+    VitePWA({
+      registerType: "autoUpdate",
+      includeAssets: ["icons/icon.svg", "icons/icon-maskable.svg"],
+      manifest: {
+        name: "UNIRK — ローカルファースト個人管理",
+        short_name: "UNIRK",
+        description:
+          "あらゆる個人情報を一元管理するローカルファースト・ライフ＆タスク管理 PWA",
+        theme_color: "#3b5ba9",
+        background_color: "#141316",
+        display: "standalone",
+        lang: "ja",
+        start_url: "/",
+        scope: "/",
+        icons: [
+          {
+            src: "/icons/icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any",
+          },
+          {
+            src: "/icons/icon-maskable.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "maskable",
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  define: createAppDefines({
+    packageJson,
+    includeChangelog: false,
+  }),
+  server: {
+    port: 5173,
+  },
+}));

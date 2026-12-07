@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="UNIRK アイコン">
+  <defs>
+    <linearGradient id="unirk-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b488f" />
+      <stop offset="100%" stop-color="#4e73c9" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#unirk-bg)" />
+  <path
+    d="M256 84L388 136V248C388 336 331 404 256 432C181 404 124 336 124 248V136L256 84Z"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="26"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M196 202V264C196 297.137 222.863 324 256 324C289.137 324 316 297.137 316 264V202"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="30"
+    stroke-linecap="round"
+  />
+  <circle cx="256" cy="176" r="18" fill="#a8c7fa" />
+</svg>

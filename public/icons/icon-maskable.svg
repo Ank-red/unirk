@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="UNIRK マスカブルアイコン">
+  <defs>
+    <linearGradient id="unirk-mask-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b488f" />
+      <stop offset="100%" stop-color="#4e73c9" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#unirk-mask-bg)" />
+  <path
+    d="M256 120L364 162V252C364 322 318 376 256 398C194 376 148 322 148 252V162L256 120Z"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="24"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M208 214V262C208 288.51 229.49 310 256 310C282.51 310 304 288.51 304 262V214"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+  <circle cx="256" cy="190" r="16" fill="#a8c7fa" />
+</svg>

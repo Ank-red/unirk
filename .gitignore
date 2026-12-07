@@ -1,0 +1,14 @@
+node_modules
+dist
+out
+.svelte-check
+*.local
+*.log
+.env
+.env.*
+!.env.example
+context*.md
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
