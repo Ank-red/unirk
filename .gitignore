@@ -1,14 +1,27 @@
-node_modules
-dist
-out
-.svelte-check
-*.local
-*.log
+# 依存関係・ビルド成果物
+node_modules/
+dist/
+dev-dist/
+out/
+.svelte-check/
+.wrangler/
+
+# Worktree・ローカル一時領域
+.worktrees/
+
+# 環境変数・機密ファイル
 .env
 .env.*
 !.env.example
+.dev.vars*
+*.local
+
+# ログ・AI コンテキスト出力
+*.log
 context*.md
+
+# OS・エディタ設定
 .DS_Store
-.idea
+.idea/
 .vscode/*
 !.vscode/extensions.json

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - prime
+  push:
+    branches:
+      - prime
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-unirk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: 検証（型・フォーマット・テスト・ビルド）
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: リポジトリのチェックアウト
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Bun のセットアップ
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 依存パッケージのインストール
+        run: bun install --frozen-lockfile
+
+      - name: 型・構文・フォーマットチェック
+        run: bun run check:ci
+
+      - name: ユニットテストの実行
+        run: bun test
+
+      - name: 本番ビルドの確認
+        run: bun run build
