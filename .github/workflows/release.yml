@@ -1,0 +1,246 @@
+name: リリース公開
+
+on:
+  push:
+    branches:
+      - prime
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "対象タグ（空欄時は未タグの -pre.* または最新の v* タグ）"
+        required: false
+        default: ""
+        type: string
+      prerelease:
+        description: "プレリリース扱い（auto: タグ名から自動判定）"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - "true"
+          - "false"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-unirk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: リリース対象判定・事前検証
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      should_release: ${{ steps.detect.outputs.should_release }}
+      tag: ${{ steps.detect.outputs.tag }}
+      create_tag: ${{ steps.detect.outputs.create_tag }}
+    steps:
+      - name: リポジトリのチェックアウト
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: リリース対象タグの判定
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          SHOULD_RELEASE="false"
+          TARGET_TAG=""
+          CREATE_TAG="false"
+
+          is_valid_tag() {
+            [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          }
+
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
+            if ! is_valid_tag "$REF_NAME"; then
+              echo "不正なタグ形式です: $REF_NAME" >&2
+              exit 1
+            fi
+            SHOULD_RELEASE="true"
+            TARGET_TAG="$REF_NAME"
+            CREATE_TAG="false"
+          elif [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+            PKG_VERSION="$(jq -r '.version // empty' package.json)"
+            if [[ "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-pre\.[0-9A-Za-z.-]+$ ]]; then
+              CANDIDATE_TAG="v${PKG_VERSION}"
+              if ! git rev-parse -q --verify "refs/tags/${CANDIDATE_TAG}" >/dev/null 2>&1; then
+                SHOULD_RELEASE="true"
+                TARGET_TAG="$CANDIDATE_TAG"
+                CREATE_TAG="true"
+              else
+                echo "タグ ${CANDIDATE_TAG} は既に存在するため自動プレリリースをスキップします。"
+              fi
+            else
+              echo "package.json のバージョン (${PKG_VERSION}) は自動プレリリース対象外のためスキップします。"
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_TAG" ]; then
+              if ! is_valid_tag "$INPUT_TAG"; then
+                echo "指定されたタグ形式が不正です: $INPUT_TAG" >&2
+                exit 1
+              fi
+              if ! git rev-parse -q --verify "refs/tags/${INPUT_TAG}" >/dev/null 2>&1; then
+                echo "指定されたタグが存在しません: $INPUT_TAG" >&2
+                exit 1
+              fi
+              SHOULD_RELEASE="true"
+              TARGET_TAG="$INPUT_TAG"
+              CREATE_TAG="false"
+            else
+              PKG_VERSION="$(jq -r '.version // empty' package.json)"
+              if [[ "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-pre\.[0-9A-Za-z.-]+$ ]] && ! git rev-parse -q --verify "refs/tags/v${PKG_VERSION}" >/dev/null 2>&1; then
+                SHOULD_RELEASE="true"
+                TARGET_TAG="v${PKG_VERSION}"
+                CREATE_TAG="true"
+              else
+                LATEST_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+                if [ -z "$LATEST_TAG" ] || ! is_valid_tag "$LATEST_TAG"; then
+                  echo "リリース対象の v* タグが見つかりません。" >&2
+                  exit 1
+                fi
+                SHOULD_RELEASE="true"
+                TARGET_TAG="$LATEST_TAG"
+                CREATE_TAG="false"
+              fi
+            fi
+          fi
+
+          {
+            echo "should_release=${SHOULD_RELEASE}"
+            echo "tag=${TARGET_TAG}"
+            echo "create_tag=${CREATE_TAG}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Bun のセットアップ
+        if: steps.detect.outputs.should_release == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 依存パッケージのインストール
+        if: steps.detect.outputs.should_release == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: 型・構文・フォーマットチェック
+        if: steps.detect.outputs.should_release == 'true'
+        run: bun run check:ci
+
+      - name: ユニットテストの実行
+        if: steps.detect.outputs.should_release == 'true'
+        run: bun test
+
+      - name: 本番ビルドの確認
+        if: steps.detect.outputs.should_release == 'true'
+        run: bun run build
+
+  release:
+    name: タグ作成・GitHub Release 公開
+    needs: verify
+    if: needs.verify.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: リポジトリのチェックアウト
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bun のセットアップ
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 依存パッケージのインストール
+        run: bun install --frozen-lockfile
+
+      - name: 注釈付きプレリリースタグの自動作成・push
+        if: needs.verify.outputs.create_tag == 'true'
+        env:
+          TARGET_TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TARGET_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-pre\.[0-9A-Za-z.-]+$ ]]; then
+            echo "自動タグ作成の対象外形式です: $TARGET_TAG" >&2
+            exit 1
+          fi
+          if ! git rev-parse -q --verify "refs/tags/${TARGET_TAG}" >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TARGET_TAG" -m "Release $TARGET_TAG"
+            git push origin "refs/tags/${TARGET_TAG}"
+          fi
+
+      - name: リリースノート生成とプレリリース判定
+        id: notes
+        env:
+          TARGET_TAG: ${{ needs.verify.outputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease || 'auto' }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TARGET_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "不正なタグ形式です: $TARGET_TAG" >&2
+            exit 1
+          fi
+
+          if [ "$INPUT_PRERELEASE" = "true" ]; then
+            IS_PRERELEASE="true"
+          elif [ "$INPUT_PRERELEASE" = "false" ]; then
+            IS_PRERELEASE="false"
+          else
+            IS_PRERELEASE="$(bunx ank-release-notes --check-prerelease "$TARGET_TAG" || echo "")"
+            if [ "$IS_PRERELEASE" != "true" ] && [[ "$TARGET_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
+              IS_PRERELEASE="true"
+            elif [ "$IS_PRERELEASE" != "true" ]; then
+              IS_PRERELEASE="false"
+            fi
+          fi
+
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+          if ! bunx ank-release-notes --tag "$TARGET_TAG" > "$NOTES_FILE"; then
+            : > "$NOTES_FILE"
+          fi
+          if [ ! -s "$NOTES_FILE" ]; then
+            printf '%s\n' "UNIRK ${TARGET_TAG} のリリースです。" > "$NOTES_FILE"
+          fi
+
+          {
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "notes_file=${NOTES_FILE}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Release の作成または更新
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ needs.verify.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.notes.outputs.is_prerelease }}
+          NOTES_FILE: ${{ steps.notes.outputs.notes_file }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TARGET_TAG" >/dev/null 2>&1; then
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              gh release edit "$TARGET_TAG" --title "$TARGET_TAG" --notes-file "$NOTES_FILE" --prerelease
+            else
+              gh release edit "$TARGET_TAG" --title "$TARGET_TAG" --notes-file "$NOTES_FILE" --prerelease=false
+            fi
+          else
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              gh release create "$TARGET_TAG" --title "$TARGET_TAG" --notes-file "$NOTES_FILE" --prerelease
+            else
+              gh release create "$TARGET_TAG" --title "$TARGET_TAG" --notes-file "$NOTES_FILE"
+            fi
+          fi
