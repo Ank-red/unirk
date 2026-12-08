@@ -1,4 +1,9 @@
-import { formatYen, toMonthlyYen } from "./subscriptionCalc.ts";
+import { formatLocalDateIso } from "./privacyFilter.ts";
+import {
+  formatYen,
+  getEffectiveNextBillingDate,
+  toMonthlyYen,
+} from "./subscriptionCalc.ts";
 import type { BillingCycle, UnirkItem } from "./types.ts";
 
 const BILLING_CYCLE_LABELS: Record<BillingCycle, string> = {
@@ -53,7 +58,10 @@ export function getPrimaryActionLabel(item: UnirkItem): string {
 /**
  * 種別固有メタデータの簡潔な要約行リストを生成する
  */
-export function getItemMetaBadges(item: UnirkItem): string[] {
+export function getItemMetaBadges(
+  item: UnirkItem,
+  referenceDateIso: string = formatLocalDateIso(),
+): string[] {
   const badges: string[] = [];
 
   switch (item.kind) {
@@ -101,8 +109,12 @@ export function getItemMetaBadges(item: UnirkItem): string[] {
         );
         badges.push(`月換算 ${formatYen(monthly)}`);
       }
-      if (item.meta.nextBillingDate) {
-        badges.push(`次回: ${item.meta.nextBillingDate}`);
+      const effectiveNextBillingDate = getEffectiveNextBillingDate(
+        item.meta,
+        referenceDateIso,
+      );
+      if (effectiveNextBillingDate) {
+        badges.push(`次回: ${effectiveNextBillingDate}`);
       }
       if (item.meta.paymentMethod) {
         badges.push(item.meta.paymentMethod);

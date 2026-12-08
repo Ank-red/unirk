@@ -1,4 +1,7 @@
-import { calculateSubscriptionTotals } from "./subscriptionCalc.ts";
+import {
+  calculateSubscriptionTotals,
+  getEffectiveNextBillingDate,
+} from "./subscriptionCalc.ts";
 import type {
   DashboardSummary,
   DueAlertItem,
@@ -6,12 +9,12 @@ import type {
   UnirkContext,
   UnirkItem,
   UnirkTag,
+  VisibilityLevel,
 } from "./types.ts";
+import { parseCalendarDateDaysUtc } from "./validation.ts";
 
 /** 仕事モードの同期初期判定に用いる localStorage キー */
 export const WORK_MODE_STORAGE_KEY = "unirk:work-mode";
-
-const MS_PER_DAY = 86_400_000;
 
 /** Storage 読取に必要な最小インターフェース */
 export type StorageReader = Pick<Storage, "getItem">;
@@ -168,6 +171,104 @@ export function filterVisibleItems(
   );
 }
 
+/**
+ * 非仕事タグ（または未解決タグ）削除時に、隠蔽条件が外れて仕事モード可視へ自動昇格するのを防ぐため
+ * `visibility === "work"` アイテムを安全側 `"personal"` へ自動降格しながらタグ ID を切り離す
+ */
+export function detachTagFromItemSafely(
+  item: UnirkItem,
+  tagId: string,
+  deletedTag: UnirkTag | undefined,
+  nowIso?: string,
+): { item: UnirkItem; changed: boolean; demoted: boolean } {
+  if (!item.tags.includes(tagId)) {
+    return { item, changed: false, demoted: false };
+  }
+  const isNonWorkTag = !deletedTag || deletedTag.visibility !== "work";
+  const demoted = isNonWorkTag && item.visibility === "work";
+  const nextVisibility: VisibilityLevel = demoted
+    ? "personal"
+    : item.visibility;
+  return {
+    item: {
+      ...item,
+      tags: item.tags.filter((id) => id !== tagId),
+      visibility: nextVisibility,
+      ...(nowIso ? { updatedAt: nowIso } : {}),
+    },
+    changed: true,
+    demoted,
+  };
+}
+
+/**
+ * 非安全コンテキスト（`isWorkSafe === false` または未解決コンテキスト）削除時に、
+ * 隠蔽条件が外れて仕事モード可視へ自動昇格するのを防ぐため
+ * `visibility === "work"` アイテムを安全側 `"personal"` へ自動降格しながらコンテキスト ID を切り離す
+ */
+export function detachContextFromItemSafely(
+  item: UnirkItem,
+  contextId: string,
+  deletedContext: UnirkContext | undefined,
+  nowIso?: string,
+): { item: UnirkItem; changed: boolean; demoted: boolean } {
+  if (!item.contextIds.includes(contextId)) {
+    return { item, changed: false, demoted: false };
+  }
+  const isNonWorkSafeContext = !deletedContext || !deletedContext.isWorkSafe;
+  const demoted = isNonWorkSafeContext && item.visibility === "work";
+  const nextVisibility: VisibilityLevel = demoted
+    ? "personal"
+    : item.visibility;
+  return {
+    item: {
+      ...item,
+      contextIds: item.contextIds.filter((id) => id !== contextId),
+      visibility: nextVisibility,
+      ...(nowIso ? { updatedAt: nowIso } : {}),
+    },
+    changed: true,
+    demoted,
+  };
+}
+
+/**
+ * デモデータ投入時に既存の `isWorkSafe` 設定を上書きせず、未存在コンテキストのみ補完対象として抽出する
+ */
+export function selectDemoContextsToInsert(
+  existingContexts: readonly UnirkContext[],
+  demoContexts: readonly UnirkContext[],
+): UnirkContext[] {
+  const existingIds = new Set(existingContexts.map((c) => c.id));
+  return demoContexts
+    .filter((ctx) => !existingIds.has(ctx.id))
+    .map((ctx) => ({ ...ctx }));
+}
+
+/**
+ * デモデータ投入時に既存タグの `visibility` 設定を上書きせず、未存在タグのみ補完対象として抽出する
+ */
+export function selectDemoTagsToInsert(
+  existingTags: readonly UnirkTag[],
+  demoTags: readonly UnirkTag[],
+): UnirkTag[] {
+  const existingIds = new Set(existingTags.map((t) => t.id));
+  return demoTags
+    .filter((tag) => !existingIds.has(tag.id))
+    .map((tag) => ({ ...tag }));
+}
+
+/**
+ * デモデータ投入時に既存アイテムの上書きを防ぎ、未存在デモアイテムのみ補完対象として抽出する
+ */
+export function selectDemoItemsToInsert(
+  existingItems: readonly UnirkItem[],
+  demoItems: readonly UnirkItem[],
+): UnirkItem[] {
+  const existingIds = new Set(existingItems.map((i) => i.id));
+  return demoItems.filter((item) => !existingIds.has(item.id));
+}
+
 /** アイテム検索条件 */
 export interface ItemSearchOptions {
   query?: string;
@@ -300,28 +401,11 @@ export function formatLocalDateIso(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-function parseDateDaysUtc(dateStr: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
-  if (!match) {
-    return null;
-  }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const ms = Date.UTC(year, month - 1, day);
-  const check = new Date(ms);
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return Math.floor(ms / MS_PER_DAY);
-}
-
 /**
  * 仕事モードフィルタを適用した上で、期限が近い／超過している ToDo・サブスク通知一覧を抽出する
+ *
+ * 契約中サブスクリプションの `nextBillingDate` が過去日の場合は、
+ * 請求サイクルに従って次回請求日へ自動ロールオーバーして通知対象を算出する。
  */
 export function getDueAlertItems(
   items: readonly UnirkItem[],
@@ -331,7 +415,7 @@ export function getDueAlertItems(
   referenceDateIso: string = formatLocalDateIso(),
   withinDays = 7,
 ): DueAlertItem[] {
-  const refDays = parseDateDaysUtc(referenceDateIso);
+  const refDays = parseCalendarDateDaysUtc(referenceDateIso);
   if (refDays === null) {
     return [];
   }
@@ -351,7 +435,7 @@ export function getDueAlertItems(
       item.meta.status !== "done" &&
       item.meta.dueDate
     ) {
-      const targetDays = parseDateDaysUtc(item.meta.dueDate);
+      const targetDays = parseCalendarDateDaysUtc(item.meta.dueDate);
       if (targetDays === null) {
         continue;
       }
@@ -371,7 +455,14 @@ export function getDueAlertItems(
       item.meta.active &&
       item.meta.nextBillingDate
     ) {
-      const targetDays = parseDateDaysUtc(item.meta.nextBillingDate);
+      const effectiveBillingDate = getEffectiveNextBillingDate(
+        item.meta,
+        referenceDateIso,
+      );
+      if (!effectiveBillingDate) {
+        continue;
+      }
+      const targetDays = parseCalendarDateDaysUtc(effectiveBillingDate);
       if (targetDays === null) {
         continue;
       }
@@ -381,7 +472,7 @@ export function getDueAlertItems(
           itemId: item.id,
           kind: "subscription",
           title: item.title,
-          dueDate: item.meta.nextBillingDate,
+          dueDate: effectiveBillingDate,
           daysRemaining,
           overdue: daysRemaining < 0,
         });
@@ -409,7 +500,7 @@ export function buildDashboardSummary(
     workModeEnabled,
   ).filter((item) => !item.archived);
 
-  const refDays = parseDateDaysUtc(referenceDateIso);
+  const refDays = parseCalendarDateDaysUtc(referenceDateIso);
 
   let todoActiveCount = 0;
   let todoDueTodayOrOverdueCount = 0;
@@ -423,7 +514,7 @@ export function buildDashboardSummary(
         if (item.meta.status !== "done") {
           todoActiveCount += 1;
           if (item.meta.dueDate && refDays !== null) {
-            const dueDays = parseDateDaysUtc(item.meta.dueDate);
+            const dueDays = parseCalendarDateDaysUtc(item.meta.dueDate);
             if (dueDays !== null && dueDays - refDays <= 0) {
               todoDueTodayOrOverdueCount += 1;
             }

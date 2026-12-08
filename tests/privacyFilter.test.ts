@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   WORK_MODE_STORAGE_KEY,
   buildDashboardSummary,
+  detachContextFromItemSafely,
+  detachTagFromItemSafely,
   filterVisibleContexts,
   filterVisibleItems,
   filterVisibleTags,
@@ -9,6 +11,7 @@ import {
   hasWorkModeCache,
   readWorkModeCache,
   searchVisibleItems,
+  selectDemoContextsToInsert,
   writeWorkModeCache,
 } from "../src/core/privacyFilter.ts";
 import type { UnirkContext, UnirkItem, UnirkTag } from "../src/core/types.ts";
@@ -324,5 +327,131 @@ describe("仕事モード Privacy Filter 秘匿性検証", () => {
       "item-work-pure",
       "item-work-sub",
     ]);
+  });
+
+  test("[UN-05] 非仕事タグ削除時に visibility:work アイテムが仕事モード可視へ自動昇格せず personal へ降格する", () => {
+    const targetItem = items.find((i) => i.id === "item-leak-by-tag");
+    const nonWorkTag = tags.find((t) => t.id === "tag-personal");
+    expect(targetItem).toBeDefined();
+    expect(nonWorkTag).toBeDefined();
+    if (!targetItem || !nonWorkTag) return;
+
+    const detached = detachTagFromItemSafely(
+      targetItem,
+      nonWorkTag.id,
+      nonWorkTag,
+      "2026-12-08T00:00:00.000Z",
+    );
+    expect(detached.changed).toBe(true);
+    expect(detached.demoted).toBe(true);
+    expect(detached.item.tags).toEqual(["tag-work"]);
+    expect(detached.item.visibility).toBe("personal");
+
+    // 仕事モード ON 時に引き続き完全除外されることを検証
+    const remainingTags = tags.filter((t) => t.id !== nonWorkTag.id);
+    const visibleAfterDelete = filterVisibleItems(
+      [detached.item],
+      remainingTags,
+      contexts,
+      true,
+    );
+    expect(visibleAfterDelete).toHaveLength(0);
+  });
+
+  test("[UN-05] 非仕事安全コンテキスト削除時に visibility:work アイテムが personal へ安全降格する", () => {
+    const targetItem = items.find((i) => i.id === "item-leak-by-context");
+    const nonWorkSafeCtx = contexts.find((c) => c.id === "ctx-life");
+    expect(targetItem).toBeDefined();
+    expect(nonWorkSafeCtx).toBeDefined();
+    if (!targetItem || !nonWorkSafeCtx) return;
+
+    const detached = detachContextFromItemSafely(
+      targetItem,
+      nonWorkSafeCtx.id,
+      nonWorkSafeCtx,
+      "2026-12-08T00:00:00.000Z",
+    );
+    expect(detached.changed).toBe(true);
+    expect(detached.demoted).toBe(true);
+    expect(detached.item.contextIds).toEqual([]);
+    expect(detached.item.visibility).toBe("personal");
+
+    const remainingContexts = contexts.filter(
+      (c) => c.id !== nonWorkSafeCtx.id,
+    );
+    const visibleAfterDelete = filterVisibleItems(
+      [detached.item],
+      tags,
+      remainingContexts,
+      true,
+    );
+    expect(visibleAfterDelete).toHaveLength(0);
+  });
+
+  test("[UN-05] 仕事用タグ・仕事安全コンテキストの削除では visibility:work を維持する", () => {
+    const pureWork = items.find((i) => i.id === "item-work-pure");
+    const workTag = tags.find((t) => t.id === "tag-work");
+    const workCtx = contexts.find((c) => c.id === "ctx-work");
+    expect(pureWork).toBeDefined();
+    expect(workTag).toBeDefined();
+    expect(workCtx).toBeDefined();
+    if (!pureWork || !workTag || !workCtx) return;
+
+    const afterTag = detachTagFromItemSafely(pureWork, workTag.id, workTag);
+    expect(afterTag.demoted).toBe(false);
+    expect(afterTag.item.visibility).toBe("work");
+
+    const afterCtx = detachContextFromItemSafely(pureWork, workCtx.id, workCtx);
+    expect(afterCtx.demoted).toBe(false);
+    expect(afterCtx.item.visibility).toBe("work");
+  });
+
+  test("[UN-04] デモ投入時の既存コンテキスト（isWorkSafe=false へ変更済み）を上書きしない", () => {
+    const existingContexts: UnirkContext[] = [
+      {
+        id: "ctx-work",
+        name: "仕事（現在秘匿）",
+        icon: "work",
+        isWorkSafe: false,
+        sortOrder: 1,
+      },
+    ];
+    const toInsert = selectDemoContextsToInsert(existingContexts, contexts);
+    expect(toInsert.map((c) => c.id)).toEqual(["ctx-life", "ctx-hobby"]);
+    expect(toInsert.some((c) => c.id === "ctx-work")).toBe(false);
+  });
+
+  test("[UN-14] 過去日の契約中サブスク次回請求日がロールオーバーされて期限通知へ反映される", () => {
+    const oldSub: UnirkItem = {
+      id: "sub-rollover-alert",
+      kind: "subscription",
+      title: "月額開発ツール",
+      note: "",
+      tags: ["tag-work"],
+      contextIds: ["ctx-work"],
+      visibility: "work",
+      pinned: false,
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+      meta: {
+        active: true,
+        amountYen: 2000,
+        billingCycle: "monthly",
+        nextBillingDate: "2026-10-10",
+      },
+    };
+    const alerts = getDueAlertItems(
+      [oldSub],
+      tags,
+      contexts,
+      true,
+      "2026-12-08",
+      7,
+    );
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.dueDate).toBe("2026-12-10");
+    expect(alerts[0]?.daysRemaining).toBe(2);
+    expect(alerts[0]?.overdue).toBe(false);
   });
 });

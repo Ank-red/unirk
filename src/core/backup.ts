@@ -1,3 +1,4 @@
+import { clonePlain } from "./db.ts";
 import {
   ITEM_KINDS,
   THEME_MODES,
@@ -20,6 +21,22 @@ import {
   type UnirkTag,
   type VisibilityLevel,
 } from "./types.ts";
+import {
+  containsPrototypePollutionKey,
+  hasForbiddenUrlScheme,
+  isSafePlainRecord,
+  isValidCalendarDateIso,
+  isValidHexColor,
+  isValidSafeAmountYen,
+  MAX_BACKUP_BYTES,
+  MAX_BACKUP_CONTEXTS,
+  MAX_BACKUP_ITEMS,
+  MAX_BACKUP_TAGS,
+  MAX_SAFE_ESTIMATE_MINUTES,
+  MAX_SAFE_QUANTITY,
+  sanitizeExternalHttpUrl,
+} from "./validation.ts";
+import { validateWorkModeUnlockConfig } from "./workModeLock.ts";
 
 /** バックアップ検証結果 */
 export type BackupParseResult =
@@ -29,10 +46,7 @@ const TODO_STATUSES: readonly TodoStatus[] = ["todo", "doing", "done"];
 const TODO_PRIORITIES: readonly TodoPriority[] = ["low", "medium", "high"];
 const BILLING_CYCLES: readonly BillingCycle[] = ["monthly", "yearly", "weekly"];
 const IDEA_STATUSES: readonly IdeaStatus[] = ["seed", "drafting", "archived"];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const TEXT_ENCODER = new TextEncoder();
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -62,7 +76,7 @@ function isInEnum<T extends string>(
 }
 
 function validateTodoMeta(raw: unknown): TodoMeta | null {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return null;
   }
   if (
@@ -73,15 +87,20 @@ function validateTodoMeta(raw: unknown): TodoMeta | null {
   ) {
     return null;
   }
-  if (raw.estimateMinutes !== undefined && raw.estimateMinutes < 0) {
+  if (
+    raw.estimateMinutes !== undefined &&
+    (raw.estimateMinutes < 0 || raw.estimateMinutes > MAX_SAFE_ESTIMATE_MINUTES)
+  ) {
+    return null;
+  }
+  const trimmedDue = raw.dueDate?.trim();
+  if (trimmedDue && !isValidCalendarDateIso(trimmedDue)) {
     return null;
   }
   return {
     status: raw.status,
     priority: raw.priority,
-    ...(raw.dueDate !== undefined && raw.dueDate.trim() !== ""
-      ? { dueDate: raw.dueDate.trim() }
-      : {}),
+    ...(trimmedDue ? { dueDate: trimmedDue } : {}),
     ...(raw.estimateMinutes !== undefined
       ? { estimateMinutes: raw.estimateMinutes }
       : {}),
@@ -89,7 +108,7 @@ function validateTodoMeta(raw: unknown): TodoMeta | null {
 }
 
 function validateShoppingMeta(raw: unknown): ShoppingMeta | null {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return null;
   }
   if (
@@ -97,13 +116,17 @@ function validateShoppingMeta(raw: unknown): ShoppingMeta | null {
     typeof raw.quantity !== "number" ||
     !Number.isFinite(raw.quantity) ||
     raw.quantity < 0 ||
+    raw.quantity > MAX_SAFE_QUANTITY ||
     !isOptionalString(raw.unit) ||
     !isOptionalFiniteNumber(raw.estimatedPriceYen) ||
     !isOptionalString(raw.storeName)
   ) {
     return null;
   }
-  if (raw.estimatedPriceYen !== undefined && raw.estimatedPriceYen < 0) {
+  if (
+    raw.estimatedPriceYen !== undefined &&
+    !isValidSafeAmountYen(raw.estimatedPriceYen)
+  ) {
     return null;
   }
   return {
@@ -122,14 +145,12 @@ function validateShoppingMeta(raw: unknown): ShoppingMeta | null {
 }
 
 function validateSubscriptionMeta(raw: unknown): SubscriptionMeta | null {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return null;
   }
   if (
     typeof raw.active !== "boolean" ||
-    typeof raw.amountYen !== "number" ||
-    !Number.isFinite(raw.amountYen) ||
-    raw.amountYen < 0 ||
+    !isValidSafeAmountYen(raw.amountYen) ||
     !isInEnum(raw.billingCycle, BILLING_CYCLES) ||
     !isOptionalString(raw.nextBillingDate) ||
     !isOptionalString(raw.paymentMethod) ||
@@ -137,24 +158,33 @@ function validateSubscriptionMeta(raw: unknown): SubscriptionMeta | null {
   ) {
     return null;
   }
+  const trimmedNextBilling = raw.nextBillingDate?.trim();
+  if (trimmedNextBilling && !isValidCalendarDateIso(trimmedNextBilling)) {
+    return null;
+  }
+  let safeCancelUrl: string | undefined;
+  const trimmedCancelUrl = raw.cancelUrl?.trim();
+  if (trimmedCancelUrl) {
+    const normalized = sanitizeExternalHttpUrl(trimmedCancelUrl);
+    if (!normalized) {
+      return null;
+    }
+    safeCancelUrl = normalized;
+  }
   return {
     active: raw.active,
     amountYen: raw.amountYen,
     billingCycle: raw.billingCycle,
-    ...(raw.nextBillingDate !== undefined && raw.nextBillingDate.trim() !== ""
-      ? { nextBillingDate: raw.nextBillingDate.trim() }
-      : {}),
+    ...(trimmedNextBilling ? { nextBillingDate: trimmedNextBilling } : {}),
     ...(raw.paymentMethod !== undefined && raw.paymentMethod.trim() !== ""
       ? { paymentMethod: raw.paymentMethod.trim() }
       : {}),
-    ...(raw.cancelUrl !== undefined && raw.cancelUrl.trim() !== ""
-      ? { cancelUrl: raw.cancelUrl.trim() }
-      : {}),
+    ...(safeCancelUrl ? { cancelUrl: safeCancelUrl } : {}),
   };
 }
 
 function validatePlaceMeta(raw: unknown): PlaceMeta | null {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return null;
   }
   if (
@@ -169,14 +199,16 @@ function validatePlaceMeta(raw: unknown): PlaceMeta | null {
   if (raw.rating !== undefined && (raw.rating < 0 || raw.rating > 5)) {
     return null;
   }
+  const trimmedAddressOrUrl = raw.addressOrUrl?.trim();
+  if (trimmedAddressOrUrl && hasForbiddenUrlScheme(trimmedAddressOrUrl)) {
+    return null;
+  }
   return {
     visited: raw.visited,
     ...(raw.area !== undefined && raw.area.trim() !== ""
       ? { area: raw.area.trim() }
       : {}),
-    ...(raw.addressOrUrl !== undefined && raw.addressOrUrl.trim() !== ""
-      ? { addressOrUrl: raw.addressOrUrl.trim() }
-      : {}),
+    ...(trimmedAddressOrUrl ? { addressOrUrl: trimmedAddressOrUrl } : {}),
     ...(raw.rating !== undefined ? { rating: raw.rating } : {}),
     ...(raw.budgetNote !== undefined && raw.budgetNote.trim() !== ""
       ? { budgetNote: raw.budgetNote.trim() }
@@ -185,7 +217,7 @@ function validatePlaceMeta(raw: unknown): PlaceMeta | null {
 }
 
 function validateIdeaMeta(raw: unknown): IdeaMeta | null {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return null;
   }
   if (!isOptionalString(raw.category) || !isInEnum(raw.status, IDEA_STATUSES)) {
@@ -200,7 +232,7 @@ function validateIdeaMeta(raw: unknown): IdeaMeta | null {
 }
 
 function validateItem(raw: unknown, index: number): UnirkItem | string {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return `items[${index}] がオブジェクトではありません。`;
   }
   if (
@@ -262,7 +294,7 @@ function validateItem(raw: unknown, index: number): UnirkItem | string {
 }
 
 function validateTag(raw: unknown, index: number): UnirkTag | string {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return `tags[${index}] がオブジェクトではありません。`;
   }
   if (
@@ -273,16 +305,20 @@ function validateTag(raw: unknown, index: number): UnirkTag | string {
   ) {
     return `tags[${index}] のフィールドが不正です。`;
   }
+  const colorHex = raw.colorHex.trim();
+  if (!isValidHexColor(colorHex)) {
+    return `tags[${index}].colorHex が不正な HEX カラーです: ${colorHex}`;
+  }
   return {
     id: raw.id.trim(),
     name: raw.name.trim(),
-    colorHex: raw.colorHex.trim(),
+    colorHex,
     visibility: raw.visibility,
   };
 }
 
 function validateContext(raw: unknown, index: number): UnirkContext | string {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return `contexts[${index}] がオブジェクトではありません。`;
   }
   if (
@@ -305,7 +341,7 @@ function validateContext(raw: unknown, index: number): UnirkContext | string {
 }
 
 function validateSettings(raw: unknown): UnirkSettings | string {
-  if (!isRecord(raw)) {
+  if (!isSafePlainRecord(raw)) {
     return "settings がオブジェクトではありません。";
   }
   if (
@@ -317,13 +353,28 @@ function validateSettings(raw: unknown): UnirkSettings | string {
   ) {
     return "settings のフィールドが不正です。";
   }
+  const themeColor = raw.themeColor.trim();
+  if (!isValidHexColor(themeColor)) {
+    return `settings.themeColor が不正な HEX カラーです: ${themeColor}`;
+  }
+
+  let workModeUnlock: UnirkSettings["workModeUnlock"];
+  if (raw.workModeUnlock !== undefined) {
+    const validatedUnlock = validateWorkModeUnlockConfig(raw.workModeUnlock);
+    if (typeof validatedUnlock === "string") {
+      return validatedUnlock;
+    }
+    workModeUnlock = validatedUnlock;
+  }
+
   return {
     id: "default",
     workModeEnabled: raw.workModeEnabled,
     themeMode: raw.themeMode,
-    themeColor: raw.themeColor.trim(),
+    themeColor,
     reducedMotion: raw.reducedMotion,
     activeContextId: raw.activeContextId,
+    ...(workModeUnlock ? { workModeUnlock } : {}),
   };
 }
 
@@ -339,17 +390,15 @@ export function createBackupPayload(
   },
   exportedAt: string = new Date().toISOString(),
 ): UnirkBackupPayload {
-  return JSON.parse(
-    JSON.stringify({
-      schemaVersion: 1,
-      exportedAt,
-      appTitle: "UNIRK",
-      items: [...data.items],
-      tags: [...data.tags],
-      contexts: [...data.contexts],
-      settings: { ...data.settings, id: "default" },
-    }),
-  ) as UnirkBackupPayload;
+  return clonePlain<UnirkBackupPayload>({
+    schemaVersion: 1,
+    exportedAt,
+    appTitle: "UNIRK",
+    items: [...data.items],
+    tags: [...data.tags],
+    contexts: [...data.contexts],
+    settings: { ...data.settings, id: "default" },
+  });
 }
 
 /**
@@ -370,9 +419,21 @@ export function serializeBackup(
 /**
  * JSON 文字列を検証し、安全な UNIRK バックアップデータへパースする
  *
- * 1 項目でも不正なデータが含まれる場合は復元を行わずエラーを返す。
+ * ファイルサイズ上限（16 MB）・件数上限・厳格 HEX カラー・安全な URL スキーム・
+ * 実在カレンダー日付・金額上限をすべて検証し、1 項目でも不正なら復元を行わずエラーを返す。
  */
 export function parseAndValidateBackup(rawJson: string): BackupParseResult {
+  if (typeof rawJson !== "string") {
+    return { ok: false, error: "バックアップデータが文字列ではありません。" };
+  }
+  const byteLength = TEXT_ENCODER.encode(rawJson).byteLength;
+  if (byteLength > MAX_BACKUP_BYTES) {
+    return {
+      ok: false,
+      error: "バックアップサイズが上限（16 MB）を超えています。",
+    };
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawJson);
@@ -380,7 +441,14 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     return { ok: false, error: "JSON の構文が正しくありません。" };
   }
 
-  if (!isRecord(parsed)) {
+  if (containsPrototypePollutionKey(parsed)) {
+    return {
+      ok: false,
+      error: "バックアップデータに許可されていないキーが含まれています。",
+    };
+  }
+
+  if (!isSafePlainRecord(parsed)) {
     return {
       ok: false,
       error: "バックアップのルート要素がオブジェクトではありません。",
@@ -406,6 +474,25 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   }
   if (!Array.isArray(parsed.items)) {
     return { ok: false, error: "items 配列が欠落しています。" };
+  }
+
+  if (parsed.contexts.length > MAX_BACKUP_CONTEXTS) {
+    return {
+      ok: false,
+      error: `contexts の件数が上限（${MAX_BACKUP_CONTEXTS} 件）を超えています。`,
+    };
+  }
+  if (parsed.tags.length > MAX_BACKUP_TAGS) {
+    return {
+      ok: false,
+      error: `tags の件数が上限（${MAX_BACKUP_TAGS} 件）を超えています。`,
+    };
+  }
+  if (parsed.items.length > MAX_BACKUP_ITEMS) {
+    return {
+      ok: false,
+      error: `items の件数が上限（${MAX_BACKUP_ITEMS} 件）を超えています。`,
+    };
   }
 
   const contexts: UnirkContext[] = [];

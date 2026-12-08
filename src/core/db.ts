@@ -1,4 +1,11 @@
 import { Dexie, type EntityTable } from "dexie";
+import {
+  detachContextFromItemSafely,
+  detachTagFromItemSafely,
+  selectDemoContextsToInsert,
+  selectDemoItemsToInsert,
+  selectDemoTagsToInsert,
+} from "./privacyFilter.ts";
 import { DEFAULT_CONTEXTS, DEFAULT_SETTINGS } from "./seedData.ts";
 import type {
   UnirkBackupPayload,
@@ -7,6 +14,7 @@ import type {
   UnirkSettings,
   UnirkTag,
 } from "./types.ts";
+import { sanitizeHexColor } from "./validation.ts";
 
 /** UNIRK の IndexedDB インスタンス型 */
 export type UnirkDatabase = Dexie & {
@@ -42,6 +50,68 @@ export interface LoadedUnirkStore {
   settings: UnirkSettings;
 }
 
+function clonePlainInternal<T>(value: T, seen: WeakMap<object, unknown>): T {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (value instanceof Date) {
+    return new Date(value.getTime()) as unknown as T;
+  }
+  const obj = value as object;
+  if (seen.has(obj)) {
+    return seen.get(obj) as T;
+  }
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    seen.set(obj, out);
+    for (let i = 0; i < value.length; i += 1) {
+      out.push(clonePlainInternal(value[i], seen));
+    }
+    return out as unknown as T;
+  }
+  const copy: Record<string, unknown> = {};
+  seen.set(obj, copy);
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    const entry = (value as Record<string, unknown>)[key];
+    if (entry !== undefined) {
+      copy[key] = clonePlainInternal(entry, seen);
+    }
+  }
+  return copy as T;
+}
+
+/**
+ * Svelte 5 の `$state` Proxy やネスト Proxy を含むオブジェクトを、
+ * `JSON.parse(JSON.stringify)` による `NaN` → `null` 変質を起こさずに
+ * IndexedDB / `structuredClone` 安全なプレーンオブジェクトへ複製する
+ */
+export function clonePlain<T>(value: T): T {
+  const plain = clonePlainInternal(value, new WeakMap<object, unknown>());
+  if (typeof globalThis.structuredClone === "function") {
+    try {
+      return globalThis.structuredClone(plain);
+    } catch {
+      return plain;
+    }
+  }
+  return plain;
+}
+
+function sanitizeTagRecord(tag: UnirkTag): UnirkTag {
+  return {
+    ...clonePlain(tag),
+    colorHex: sanitizeHexColor(tag.colorHex),
+  };
+}
+
+function sanitizeSettingsRecord(settings: UnirkSettings): UnirkSettings {
+  return {
+    ...clonePlain(settings),
+    id: "default",
+    themeColor: sanitizeHexColor(settings.themeColor),
+  };
+}
+
 /**
  * IndexedDB を初期化（必要時のみプリセットシード）し、全テーブルを一括取得する
  */
@@ -66,23 +136,19 @@ export async function initializeAndLoadStore(
       if (!settings) {
         settings = { ...DEFAULT_SETTINGS };
         await db.settings.put(settings);
+      } else {
+        settings = sanitizeSettingsRecord(settings);
       }
 
-      const [items, tags] = await Promise.all([
+      const [items, rawTags] = await Promise.all([
         db.items.toArray(),
         db.tags.toArray(),
       ]);
+      const tags = rawTags.map((tag) => sanitizeTagRecord(tag));
 
       return { items, tags, contexts, settings };
     },
   );
-}
-
-/**
- * Svelte 5 の `$state` Proxy 等を含むオブジェクトを IndexedDB 保存可能なプレーンオブジェクトへ複製する
- */
-export function clonePlain<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 /** アイテムを新規作成または更新する */
@@ -101,30 +167,47 @@ export async function deleteItemById(
   await db.items.delete(id);
 }
 
-/** タグを新規作成または更新する */
+/** タグを新規作成または更新する（HEX カラー検証済み） */
 export async function upsertTag(
   tag: UnirkTag,
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
-  await db.tags.put(clonePlain(tag));
+  await db.tags.put(sanitizeTagRecord(tag));
 }
 
-/** タグを削除し、参照中アイテムの tags 配列からも該当 ID を切り離す */
+/**
+ * タグを削除し、参照中アイテムの `tags` 配列から該当 ID を切り離す
+ *
+ * 非仕事タグ（`visibility !== "work"`）削除時は、隠蔽条件解除による
+ * 仕事モード可視への意図しない昇格を防ぐため、該当アイテムの `visibility` を
+ * `"personal"` へ自動降格する。
+ */
 export async function deleteTagAndDetach(
   tagId: string,
   db: UnirkDatabase = unirkDb,
-): Promise<void> {
+  nowIso: string = new Date().toISOString(),
+): Promise<{ demotedItemIds: string[] }> {
+  const demotedItemIds: string[] = [];
   await db.transaction("rw", db.tags, db.items, async () => {
+    const deletedTag = await db.tags.get(tagId);
     await db.tags.delete(tagId);
     const affected = await db.items.where("tags").equals(tagId).toArray();
     for (const item of affected) {
-      const updated: UnirkItem = {
-        ...clonePlain(item),
-        tags: item.tags.filter((id) => id !== tagId),
-      };
-      await db.items.put(updated);
+      const result = detachTagFromItemSafely(
+        clonePlain(item),
+        tagId,
+        deletedTag,
+        nowIso,
+      );
+      if (result.changed) {
+        if (result.demoted) {
+          demotedItemIds.push(result.item.id);
+        }
+        await db.items.put(result.item);
+      }
     }
   });
+  return { demotedItemIds };
 }
 
 /** コンテキストを新規作成または更新する */
@@ -135,33 +218,50 @@ export async function upsertContext(
   await db.contexts.put(clonePlain(context));
 }
 
-/** コンテキストを削除し、参照中アイテムの contextIds 配列からも該当 ID を切り離す */
+/**
+ * コンテキストを削除し、参照中アイテムの `contextIds` 配列から該当 ID を切り離す
+ *
+ * 非仕事安全コンテキスト（`isWorkSafe === false`）削除時は、隠蔽条件解除による
+ * 仕事モード可視への意図しない昇格を防ぐため、該当アイテムの `visibility` を
+ * `"personal"` へ自動降格する。
+ */
 export async function deleteContextAndDetach(
   contextId: string,
   db: UnirkDatabase = unirkDb,
-): Promise<void> {
+  nowIso: string = new Date().toISOString(),
+): Promise<{ demotedItemIds: string[] }> {
+  const demotedItemIds: string[] = [];
   await db.transaction("rw", db.contexts, db.items, async () => {
+    const deletedContext = await db.contexts.get(contextId);
     await db.contexts.delete(contextId);
     const affected = await db.items
       .where("contextIds")
       .equals(contextId)
       .toArray();
     for (const item of affected) {
-      const updated: UnirkItem = {
-        ...clonePlain(item),
-        contextIds: item.contextIds.filter((id) => id !== contextId),
-      };
-      await db.items.put(updated);
+      const result = detachContextFromItemSafely(
+        clonePlain(item),
+        contextId,
+        deletedContext,
+        nowIso,
+      );
+      if (result.changed) {
+        if (result.demoted) {
+          demotedItemIds.push(result.item.id);
+        }
+        await db.items.put(result.item);
+      }
     }
   });
+  return { demotedItemIds };
 }
 
-/** 設定を永続化する */
+/** 設定を永続化する（HEX カラー検証済み） */
 export async function saveSettings(
   settings: UnirkSettings,
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
-  await db.settings.put(clonePlain(settings));
+  await db.settings.put(sanitizeSettingsRecord(settings));
 }
 
 /**
@@ -187,16 +287,19 @@ export async function restoreBackupAtomically(
 
       await Promise.all([
         db.contexts.bulkPut(clonePlain(payload.contexts)),
-        db.tags.bulkPut(clonePlain(payload.tags)),
+        db.tags.bulkPut(payload.tags.map((t) => sanitizeTagRecord(t))),
         db.items.bulkPut(clonePlain(payload.items)),
-        db.settings.put(clonePlain(payload.settings)),
+        db.settings.put(sanitizeSettingsRecord(payload.settings)),
       ]);
     },
   );
 }
 
 /**
- * デモサンプルデータを既存データとマージ投入する
+ * デモサンプルデータを既存データと安全にマージ投入する
+ *
+ * 既存のコンテキスト（特にユーザーが `isWorkSafe = false` へ変更済みのもの）、
+ * 既存タグの `visibility`、既存アイテムは一切上書きせず、未存在 ID のみ補完投入する。
  */
 export async function seedDemoDatasetToDb(
   dataset: {
@@ -207,10 +310,35 @@ export async function seedDemoDatasetToDb(
   db: UnirkDatabase = unirkDb,
 ): Promise<void> {
   await db.transaction("rw", db.contexts, db.tags, db.items, async () => {
+    const [existingContexts, existingTags, existingItems] = await Promise.all([
+      db.contexts.toArray(),
+      db.tags.toArray(),
+      db.items.toArray(),
+    ]);
+
+    const contextsToInsert = selectDemoContextsToInsert(
+      existingContexts,
+      clonePlain(dataset.contexts),
+    );
+    const tagsToInsert = selectDemoTagsToInsert(
+      existingTags,
+      dataset.tags.map((t) => sanitizeTagRecord(t)),
+    );
+    const itemsToInsert = selectDemoItemsToInsert(
+      existingItems,
+      clonePlain(dataset.items),
+    );
+
     await Promise.all([
-      db.contexts.bulkPut(clonePlain(dataset.contexts)),
-      db.tags.bulkPut(clonePlain(dataset.tags)),
-      db.items.bulkPut(clonePlain(dataset.items)),
+      contextsToInsert.length > 0
+        ? db.contexts.bulkPut(contextsToInsert)
+        : Promise.resolve(),
+      tagsToInsert.length > 0
+        ? db.tags.bulkPut(tagsToInsert)
+        : Promise.resolve(),
+      itemsToInsert.length > 0
+        ? db.items.bulkPut(itemsToInsert)
+        : Promise.resolve(),
     ]);
   });
 }
