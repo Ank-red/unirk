@@ -9,7 +9,11 @@ export default defineConfig(() => ({
     svelte(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/icon.svg", "icons/icon-maskable.svg"],
+      includeAssets: [
+        "icons/icon.svg",
+        "icons/icon-maskable.svg",
+        "icons/apple-touch-icon.png",
+      ],
       manifest: {
         name: "UNIRK — ローカルファースト個人管理",
         short_name: "UNIRK",
@@ -29,6 +33,12 @@ export default defineConfig(() => ({
             purpose: "any",
           },
           {
+            src: "/icons/apple-touch-icon.png",
+            sizes: "180x180",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
             src: "/icons/icon-maskable.svg",
             sizes: "any",
             type: "image/svg+xml",
@@ -44,7 +54,8 @@ export default defineConfig(() => ({
   ],
   define: createAppDefines({
     packageJson,
-    includeChangelog: false,
+    includeChangelog: true,
+    includeReadme: true,
   }),
   server: {
     port: 5173,
