@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import Header from "./components/Header.svelte";
   import ItemEditorDialog from "./components/ItemEditorDialog.svelte";
+  import WorkModeUnlockDialog from "./components/WorkModeUnlockDialog.svelte";
   import { unirkState } from "./states/unirkState.svelte.ts";
   import DashboardView from "./views/DashboardView.svelte";
   import ItemsView from "./views/ItemsView.svelte";
@@ -9,17 +10,62 @@
 
   onMount(() => {
     void unirkState.init();
+
+    const handleStorage = (event: StorageEvent): void => {
+      unirkState.handleStorageEvent(event);
+    };
+    const handleDateCheck = (): void => {
+      if (document.visibilityState !== "hidden") {
+        unirkState.refreshTodayIso();
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", handleDateCheck);
+    document.addEventListener("visibilitychange", handleDateCheck);
+    const dateIntervalId = setInterval(() => {
+      unirkState.refreshTodayIso();
+    }, 60_000);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleDateCheck);
+      document.removeEventListener("visibilitychange", handleDateCheck);
+      clearInterval(dateIntervalId);
+    };
   });
 
+  function isEditableElement(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) {
+      return false;
+    }
+    const tag = target.tagName;
+    return (
+      tag === "INPUT" ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      target.isContentEditable
+    );
+  }
+
   function handleWindowKeydown(event: KeyboardEvent): void {
+    // 長押しキーリピートによる ON/OFF 高速点滅露出を防止する
+    if (event.repeat) {
+      return;
+    }
     if (
       event.altKey &&
       !event.ctrlKey &&
       !event.metaKey &&
       (event.code === "KeyW" || event.key.toLowerCase() === "w")
     ) {
+      // 仕事モード ON（緊急秘匿）は入力中でも即座に発動する一方、
+      // 仕事モード OFF（解除）はフォーム入力中の誤発火を抑止し、保護設定に従う
+      if (unirkState.workModeEnabled && isEditableElement(event.target)) {
+        return;
+      }
       event.preventDefault();
-      void unirkState.toggleWorkMode();
+      void unirkState.requestToggleWorkMode();
     }
   }
 </script>
@@ -32,15 +78,15 @@
   {#if unirkState.errorMessage}
     <article class="error round small-margin-bottom">
       <div class="row middle-align">
-        <i>error</i>
-        <span class="max">{unirkState.errorMessage}</span>
+        <i aria-hidden="true">error</i>
+        <span class="max unirk-minw0">{unirkState.errorMessage}</span>
         <button
           type="button"
           class="transparent circle"
           aria-label="エラーを閉じる"
           onclick={() => unirkState.clearError()}
         >
-          <i>close</i>
+          <i aria-hidden="true">close</i>
         </button>
       </div>
     </article>
@@ -49,8 +95,8 @@
   {#if unirkState.statusMessage}
     <article class="secondary-container round small-margin-bottom">
       <div class="row middle-align">
-        <i>info</i>
-        <span class="max">{unirkState.statusMessage}</span>
+        <i aria-hidden="true">info</i>
+        <span class="max unirk-minw0">{unirkState.statusMessage}</span>
       </div>
     </article>
   {/if}
@@ -70,6 +116,7 @@
 </main>
 
 <ItemEditorDialog />
+<WorkModeUnlockDialog />
 
 <style>
   .small-margin-bottom {
