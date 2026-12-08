@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="UNIRK アーキテクチャ概要図：ローカルファースト生活・タスク管理、仕事モード DOM 完全防諜と解除保護、MoneyKeeper E2EE 財務サマリー連携">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+    <linearGradient id="brand-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b488f" />
+      <stop offset="100%" stop-color="#4e73c9" />
+    </linearGradient>
+    <linearGradient id="head-indigo" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2b488f" />
+      <stop offset="100%" stop-color="#3b5ba9" />
+    </linearGradient>
+    <linearGradient id="head-shield" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#312e81" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+    <linearGradient id="head-emerald" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#065f46" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa" />
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+  </defs>
+
+  <rect width="960" height="540" rx="20" fill="url(#bg-grad)" />
+  <rect x="1" y="1" width="958" height="538" rx="19" fill="none" stroke="#334155" stroke-width="2" />
+
+  <g font-family="system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif">
+    <rect x="28" y="24" width="48" height="48" rx="12" fill="url(#brand-grad)" />
+    <path d="M52 32L66 37.5V49C66 58 60 64.8 52 67.8C44 64.8 38 58 38 49V37.5L52 32Z" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round" />
+    <path d="M46 44V50.5C46 53.8 48.7 56.5 52 56.5C55.3 56.5 58 53.8 58 50.5V44" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
+    <circle cx="52" cy="41.5" r="2" fill="#a8c7fa" />
+
+    <text x="90" y="48" fill="#f8fafc" font-size="22" font-weight="700">UNIRK アーキテクチャ概要</text>
+    <text x="90" y="69" fill="#94a3b8" font-size="12.5">ローカルファースト生活・タスク管理 PWA ／ 仕事モード DOM 完全防諜 ／ E2EE 財務サマリー連携</text>
+
+    <rect x="744" y="34" width="188" height="30" rx="15" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+    <circle cx="762" cy="49" r="4.5" fill="#34d399" />
+    <text x="774" y="53.5" fill="#e2e8f0" font-size="11.5" font-weight="600">オフライン完結・サーバー不要</text>
+
+    <rect x="28" y="104" width="278" height="350" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <path d="M28 118 Q28 104 42 104 H292 Q306 104 306 118 V144 H28 Z" fill="url(#head-indigo)" />
+    <text x="44" y="129" fill="#ffffff" font-size="13.5" font-weight="700">1. ローカルファースト個人管理</text>
+
+    <rect x="42" y="156" width="250" height="150" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="54" y="177" fill="#93c5fd" font-size="12" font-weight="700">5 種別の統一アイテム管理</text>
+
+    <rect x="54" y="187" width="60" height="19" rx="5" fill="#1d4ed8" />
+    <text x="84" y="200.5" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">ToDo</text>
+    <text x="122" y="200.5" fill="#cbd5e1" font-size="11">期限・優先度・7日以内通知</text>
+
+    <rect x="54" y="210" width="60" height="19" rx="5" fill="#0f766e" />
+    <text x="84" y="223.5" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">買い物</text>
+    <text x="122" y="223.5" fill="#cbd5e1" font-size="11">数量・予想価格・購入店舗</text>
+
+    <rect x="54" y="233" width="60" height="19" rx="5" fill="#7c3aed" />
+    <text x="84" y="246.5" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">サブスク</text>
+    <text x="122" y="246.5" fill="#cbd5e1" font-size="11">月額・年額換算・請求通知</text>
+
+    <rect x="54" y="256" width="60" height="19" rx="5" fill="#b45309" />
+    <text x="84" y="269.5" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">場所</text>
+    <text x="122" y="269.5" fill="#cbd5e1" font-size="11">訪問状態・エリア・URL管理</text>
+
+    <rect x="54" y="279" width="60" height="19" rx="5" fill="#be185d" />
+    <text x="84" y="292.5" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">アイデア</text>
+    <text x="122" y="292.5" fill="#cbd5e1" font-size="11">カテゴリ・種/下書き整理</text>
+
+    <rect x="42" y="316" width="250" height="62" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="54" y="336" fill="#93c5fd" font-size="12" font-weight="700">3 段階の公開範囲 ＆ タグ／領域</text>
+    <rect x="54" y="346" width="58" height="22" rx="11" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1" />
+    <text x="83" y="361" fill="#dbeafe" font-size="10.5" font-weight="600" text-anchor="middle">仕事</text>
+    <rect x="118" y="346" width="76" height="22" rx="11" fill="#334155" stroke="#94a3b8" stroke-width="1" />
+    <text x="156" y="361" fill="#e2e8f0" font-size="10.5" font-weight="600" text-anchor="middle">個人・生活</text>
+    <rect x="200" y="346" width="80" height="22" rx="11" fill="#4c1d95" stroke="#a78bfa" stroke-width="1" />
+    <text x="240" y="361" fill="#ede9fe" font-size="10.5" font-weight="600" text-anchor="middle">完全私的</text>
+
+    <rect x="42" y="388" width="250" height="54" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="54" y="409" fill="#93c5fd" font-size="12" font-weight="700">端末完結 IndexedDB 永続化</text>
+    <text x="54" y="429" fill="#cbd5e1" font-size="11">Dexie (unirk-db) ／ JSON アトミック復元</text>
+
+    <line x1="308" y1="278" x2="337" y2="278" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#arrow-blue)" />
+    <text x="323.5" y="266" fill="#93c5fd" font-size="9.5" font-weight="600" text-anchor="middle">厳格抽出</text>
+
+    <rect x="341" y="104" width="278" height="350" rx="14" fill="#111827" stroke="#6366f1" stroke-width="1.8" />
+    <path d="M341 118 Q341 104 355 104 H605 Q619 104 619 118 V144 H341 Z" fill="url(#head-shield)" />
+    <text x="357" y="129" fill="#ffffff" font-size="13.5" font-weight="700">2. 仕事モード完全防諜 ＆ 解除保護</text>
+
+    <rect x="355" y="156" width="250" height="46" rx="10" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.2" />
+    <rect x="364" y="166" width="62" height="26" rx="6" fill="#4f46e5" />
+    <text x="395" y="183" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle">Alt+W</text>
+    <text x="436" y="176" fill="#e0e7ff" font-size="11.5" font-weight="700">ワンアクション緊急切替</text>
+    <text x="436" y="193" fill="#a5b4fc" font-size="10.5">リロード時ゼロチラつき同期判定</text>
+
+    <rect x="355" y="212" width="250" height="128" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1" />
+    <text x="367" y="233" fill="#a5b4fc" font-size="12" font-weight="700">DOM 完全破棄（CSS 隠蔽禁止）</text>
+    <text x="367" y="255" fill="#e2e8f0" font-size="11">・非「仕事」アイテム・タグ・領域を遮断</text>
+    <text x="367" y="276" fill="#e2e8f0" font-size="11">・一覧・件数・サブスク合計・通知から除外</text>
+    <text x="367" y="297" fill="#e2e8f0" font-size="11">・検索語・編集フォーム・生 JSON 即消去</text>
+    <text x="367" y="318" fill="#fca5a5" font-size="11" font-weight="600">・財務サマリーウィジェットも即破棄</text>
+
+    <rect x="355" y="350" width="250" height="92" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1" />
+    <text x="367" y="371" fill="#a5b4fc" font-size="12" font-weight="700">解除保護ゲート（OFF 切替時）</text>
+    <text x="367" y="393" fill="#e2e8f0" font-size="11">・解除 PIN または共通パスキー認証必須</text>
+    <text x="367" y="413" fill="#e2e8f0" font-size="11">・長押し誤連打や無断解除をブロック</text>
+    <text x="367" y="433" fill="#e2e8f0" font-size="11">・他タブとも storage 同期で即時連動</text>
+
+    <line x1="652" y1="258" x2="623" y2="258" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-emerald)" />
+    <text x="636.5" y="246" fill="#6ee7b7" font-size="9.5" font-weight="600" text-anchor="middle">通常表示</text>
+
+    <line x1="652" y1="300" x2="621" y2="300" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4 3" />
+    <circle cx="636.5" cy="300" r="8" fill="#7f1d1d" stroke="#f87171" stroke-width="1.3" />
+    <line x1="632.5" y1="296" x2="640.5" y2="304" stroke="#fecaca" stroke-width="1.8" />
+    <line x1="640.5" y1="296" x2="632.5" y2="304" stroke="#fecaca" stroke-width="1.8" />
+    <text x="636.5" y="320" fill="#fca5a5" font-size="9.5" font-weight="600" text-anchor="middle">ON時破棄</text>
+
+    <rect x="654" y="104" width="278" height="350" rx="14" fill="#111827" stroke="#10b981" stroke-width="1.5" />
+    <path d="M654 118 Q654 104 668 104 H918 Q932 104 932 118 V144 H654 Z" fill="url(#head-emerald)" />
+    <text x="670" y="129" fill="#ffffff" font-size="13.5" font-weight="700">3. MoneyKeeper E2EE 連携</text>
+
+    <rect x="668" y="156" width="250" height="72" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="680" y="177" fill="#6ee7b7" font-size="12" font-weight="700">送信元: MoneyKeeper PWA</text>
+    <text x="680" y="197" fill="#cbd5e1" font-size="11">月次収支・資産サマリーを暗号化出力</text>
+    <text x="680" y="216" fill="#94a3b8" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">ankred-e2ee-summary-v1</text>
+
+    <line x1="793" y1="230" x2="793" y2="251" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)" />
+
+    <rect x="668" y="256" width="250" height="80" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="1.2" />
+    <text x="680" y="277" fill="#a7f3d0" font-size="12" font-weight="700">ank.red 共通パスキー E2EE</text>
+    <text x="680" y="297" fill="#ecfdf5" font-size="11">WebAuthn PRF 鍵導出 + AES-256-GCM</text>
+    <text x="680" y="317" fill="#d1fae5" font-size="11">暗号文のみ受渡・平文の外部送信ゼロ</text>
+
+    <line x1="793" y1="338" x2="793" y2="359" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)" />
+
+    <rect x="668" y="364" width="250" height="78" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="680" y="385" fill="#6ee7b7" font-size="12" font-weight="700">財務サマリー受信ウィジェット</text>
+    <text x="680" y="405" fill="#cbd5e1" font-size="11">通常モード時のみ端末内で復号表示</text>
+    <text x="680" y="425" fill="#fca5a5" font-size="11" font-weight="600">仕事モード ON 時は DOM・メモリ即破棄</text>
+
+    <rect x="28" y="472" width="904" height="44" rx="12" fill="#111827" stroke="#334155" stroke-width="1.2" />
+    <rect x="44" y="481" width="276" height="26" rx="13" fill="#1e293b" stroke="#475569" stroke-width="1" />
+    <text x="182" y="498" fill="#e2e8f0" font-size="11" font-weight="600" text-anchor="middle">オフライン対応 PWA（Service Worker）</text>
+
+    <rect x="342" y="481" width="276" height="26" rx="13" fill="#1e293b" stroke="#475569" stroke-width="1" />
+    <text x="480" y="498" fill="#e2e8f0" font-size="11" font-weight="600" text-anchor="middle">厳格 CSP ヘッダで外部送信を遮断</text>
+
+    <rect x="640" y="481" width="276" height="26" rx="13" fill="#1e293b" stroke="#475569" stroke-width="1" />
+    <text x="778" y="498" fill="#e2e8f0" font-size="11" font-weight="600" text-anchor="middle">端末完結データ保護（GPL-3.0-only）</text>
+  </g>
+</svg>
