@@ -20,8 +20,10 @@ body {
 .unirk-container {
   max-width: var(--unirk-shell-max);
   margin: 0 auto;
-  padding: 1rem;
-  padding-bottom: 5rem;
+  padding-top: 1rem;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
 .unirk-minw0 {
@@ -43,10 +45,74 @@ body {
 .unirk-badge-pill {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.unirk-readme-content {
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+
+.unirk-readme-content h1,
+.unirk-readme-content h2,
+.unirk-readme-content h3,
+.unirk-readme-content h4 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.35;
+}
+
+.unirk-readme-content h1:first-child,
+.unirk-readme-content h2:first-child {
+  margin-top: 0;
+}
+
+.unirk-readme-content ul,
+.unirk-readme-content ol {
+  padding-left: 1.4rem;
+  margin: 0.5rem 0;
+}
+
+.unirk-readme-content pre {
+  overflow-x: auto;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background-color: var(--surface-container-highest);
+  font-size: 0.82rem;
+}
+
+.unirk-readme-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+}
+
+.unirk-readme-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.unirk-readme-content th,
+.unirk-readme-content td {
+  border: 1px solid var(--outline-variant);
+  padding: 0.4rem 0.65rem;
+  text-align: left;
+}
+
+.unirk-readme-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
 }

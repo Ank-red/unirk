@@ -1,16 +1,26 @@
-import type { BillingCycle, SubscriptionTotals, UnirkItem } from "./types.ts";
+import type {
+  BillingCycle,
+  SubscriptionMeta,
+  SubscriptionTotals,
+  UnirkItem,
+} from "./types.ts";
+import {
+  formatCalendarDateFromUtcDays,
+  MAX_SAFE_YEN_AMOUNT,
+  parseCalendarDateDaysUtc,
+} from "./validation.ts";
 
 const WEEKS_PER_YEAR = 52;
 const MONTHS_PER_YEAR = 12;
 
 /**
- * 金額を非負の有限数値へ正規化する
+ * 金額を `0 <= v <= MAX_SAFE_YEN_AMOUNT` の有限安全数値へ正規化する
  */
 function sanitizeAmount(amountYen: number): number {
   if (!Number.isFinite(amountYen) || amountYen < 0) {
     return 0;
   }
-  return amountYen;
+  return Math.min(amountYen, MAX_SAFE_YEN_AMOUNT);
 }
 
 /**
@@ -70,9 +80,125 @@ export function calculateSubscriptionTotals(
 
   return {
     activeCount,
-    monthlyTotalYen: Math.round(monthlySum),
-    yearlyTotalYen: Math.round(yearlySum),
+    monthlyTotalYen: Number.isFinite(monthlySum) ? Math.round(monthlySum) : 0,
+    yearlyTotalYen: Number.isFinite(yearlySum) ? Math.round(yearlySum) : 0,
   };
+}
+
+/**
+ * 指定された年月へ日数を月末クランプしながら加算し、`YYYY-MM-DD` を生成する
+ */
+function buildClampedIsoDate(year: number, month: number, day: number): string {
+  const totalMonths = year * 12 + (month - 1);
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = (totalMonths % 12) + 1;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  const clampedDay = Math.min(day, lastDay);
+  return `${String(targetYear).padStart(4, "0")}-${String(targetMonth).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}
+
+/**
+ * 過去日になったサブスク次回請求日（`nextBillingDate`）を、
+ * 請求サイクル（週額 / 月額 / 年額）に従って基準日以降（`>= referenceDateIso`）へ O(1) 自動ロールオーバーする
+ *
+ * 日付形式が不正な場合は `null` を返す。
+ */
+export function rolloverSubscriptionBillingDate(
+  nextBillingDate: string,
+  billingCycle: BillingCycle,
+  referenceDateIso: string,
+): string | null {
+  const targetDays = parseCalendarDateDaysUtc(nextBillingDate);
+  const refDays = parseCalendarDateDaysUtc(referenceDateIso);
+  if (targetDays === null || refDays === null) {
+    return null;
+  }
+
+  const trimmedTarget = nextBillingDate.trim();
+  if (targetDays >= refDays) {
+    return trimmedTarget;
+  }
+
+  if (billingCycle === "weekly") {
+    const diffDays = refDays - targetDays;
+    const weeksToAdd = Math.ceil(diffDays / 7);
+    return formatCalendarDateFromUtcDays(targetDays + weeksToAdd * 7);
+  }
+
+  const [yStr, mStr, dStr] = trimmedTarget.split("-");
+  const [refYStr, refMStr] = referenceDateIso.trim().split("-");
+  const anchorYear = Number(yStr);
+  const anchorMonth = Number(mStr);
+  const anchorDay = Number(dStr);
+  const refYear = Number(refYStr);
+  const refMonth = Number(refMStr);
+
+  if (billingCycle === "monthly") {
+    let monthsAhead = Math.max(
+      0,
+      (refYear - anchorYear) * 12 + (refMonth - anchorMonth),
+    );
+    let candidate = buildClampedIsoDate(
+      anchorYear,
+      anchorMonth + monthsAhead,
+      anchorDay,
+    );
+    let candidateDays = parseCalendarDateDaysUtc(candidate);
+    while (candidateDays !== null && candidateDays < refDays) {
+      monthsAhead += 1;
+      candidate = buildClampedIsoDate(
+        anchorYear,
+        anchorMonth + monthsAhead,
+        anchorDay,
+      );
+      candidateDays = parseCalendarDateDaysUtc(candidate);
+    }
+    return candidate;
+  }
+
+  // yearly
+  let yearsAhead = Math.max(0, refYear - anchorYear);
+  let candidate = buildClampedIsoDate(
+    anchorYear + yearsAhead,
+    anchorMonth,
+    anchorDay,
+  );
+  let candidateDays = parseCalendarDateDaysUtc(candidate);
+  while (candidateDays !== null && candidateDays < refDays) {
+    yearsAhead += 1;
+    candidate = buildClampedIsoDate(
+      anchorYear + yearsAhead,
+      anchorMonth,
+      anchorDay,
+    );
+    candidateDays = parseCalendarDateDaysUtc(candidate);
+  }
+  return candidate;
+}
+
+/**
+ * サブスクリプションの実効次回請求日（契約中なら基準日以降へ自動ロールオーバー済み）を返す
+ */
+export function getEffectiveNextBillingDate(
+  meta: Pick<SubscriptionMeta, "active" | "billingCycle" | "nextBillingDate">,
+  referenceDateIso: string,
+): string | undefined {
+  if (!meta.nextBillingDate) {
+    return undefined;
+  }
+  if (parseCalendarDateDaysUtc(meta.nextBillingDate) === null) {
+    return undefined;
+  }
+  if (!meta.active) {
+    return meta.nextBillingDate.trim();
+  }
+  return (
+    rolloverSubscriptionBillingDate(
+      meta.nextBillingDate,
+      meta.billingCycle,
+      referenceDateIso,
+    ) ?? meta.nextBillingDate.trim()
+  );
 }
 
 /**

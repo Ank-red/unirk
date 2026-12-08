@@ -126,4 +126,168 @@ describe("JSON バックアップ＆バリデーション付き復元 (backup)",
     expect(types.isProxy(payload.settings)).toBe(false);
     expect(payload.items).toHaveLength(dataset.items.length);
   });
+
+  test("[UN-03] 不正な tag.colorHex や URL を含む settings.themeColor を拒否する", () => {
+    const badTagColor = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-08T00:00:00.000Z",
+      contexts: [],
+      tags: [
+        {
+          id: "t1",
+          name: "危険タグ",
+          colorHex: "#000000; background-image: url(https://evil.example)",
+          visibility: "work",
+        },
+      ],
+      items: [],
+      settings: DEFAULT_SETTINGS,
+    };
+    expect(parseAndValidateBackup(JSON.stringify(badTagColor)).ok).toBe(false);
+
+    const badThemeUrl = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-08T00:00:00.000Z",
+      contexts: [],
+      tags: [],
+      items: [],
+      settings: {
+        ...DEFAULT_SETTINGS,
+        themeColor: "https://evil.example/track.png",
+      },
+    };
+    expect(parseAndValidateBackup(JSON.stringify(badThemeUrl)).ok).toBe(false);
+  });
+
+  test("[UN-06] cancelUrl / addressOrUrl への javascript:・data: スキームを拒否し安全な URL と住所を許可する", () => {
+    const badCancelUrl = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-08T00:00:00.000Z",
+      contexts: [],
+      tags: [],
+      settings: DEFAULT_SETTINGS,
+      items: [
+        {
+          id: "sub-xss",
+          kind: "subscription",
+          title: "危険URLサブスク",
+          note: "",
+          tags: [],
+          contextIds: [],
+          visibility: "work",
+          pinned: false,
+          archived: false,
+          createdAt: "2026-12-08T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+          meta: {
+            active: true,
+            amountYen: 1000,
+            billingCycle: "monthly",
+            cancelUrl: "javascript:alert(1)",
+          },
+        },
+      ],
+    };
+    expect(parseAndValidateBackup(JSON.stringify(badCancelUrl)).ok).toBe(false);
+
+    const badPlaceUrl = {
+      ...badCancelUrl,
+      items: [
+        {
+          ...badCancelUrl.items[0],
+          id: "place-xss",
+          kind: "place",
+          meta: {
+            visited: false,
+            addressOrUrl: "data:text/html,<script>alert(1)</script>",
+          },
+        },
+      ],
+    };
+    expect(parseAndValidateBackup(JSON.stringify(badPlaceUrl)).ok).toBe(false);
+
+    const validPlaceAddress = {
+      ...badCancelUrl,
+      items: [
+        {
+          ...badCancelUrl.items[0],
+          id: "place-ok",
+          kind: "place",
+          meta: {
+            visited: false,
+            addressOrUrl: "東京都千代田区神保町 1-1",
+          },
+        },
+      ],
+    };
+    expect(parseAndValidateBackup(JSON.stringify(validPlaceAddress)).ok).toBe(
+      true,
+    );
+  });
+
+  test("[UN-07] 過大な amountYen（1e308）・架空日付（2026-02-30）・プロトタイプ汚染キーを拒否する", () => {
+    const base = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-08T00:00:00.000Z",
+      contexts: [],
+      tags: [],
+      settings: DEFAULT_SETTINGS,
+    };
+
+    const hugeAmount = {
+      ...base,
+      items: [
+        {
+          id: "sub-huge",
+          kind: "subscription",
+          title: "上限超過",
+          note: "",
+          tags: [],
+          contextIds: [],
+          visibility: "work",
+          pinned: false,
+          archived: false,
+          createdAt: "2026-12-08T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+          meta: {
+            active: true,
+            amountYen: 1e308,
+            billingCycle: "monthly",
+          },
+        },
+      ],
+    };
+    expect(parseAndValidateBackup(JSON.stringify(hugeAmount)).ok).toBe(false);
+
+    const fakeCalendarDate = {
+      ...base,
+      items: [
+        {
+          id: "todo-fake-date",
+          kind: "todo",
+          title: "架空日テスト",
+          note: "",
+          tags: [],
+          contextIds: [],
+          visibility: "work",
+          pinned: false,
+          archived: false,
+          createdAt: "2026-12-08T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+          meta: {
+            status: "todo",
+            priority: "medium",
+            dueDate: "2026-02-30",
+          },
+        },
+      ],
+    };
+    expect(parseAndValidateBackup(JSON.stringify(fakeCalendarDate)).ok).toBe(
+      false,
+    );
+
+    const polluted =
+      '{"__proto__":{"admin":true},"schemaVersion":1,"exportedAt":"2026-12-08T00:00:00Z","contexts":[],"tags":[],"items":[],"settings":{"workModeEnabled":false,"themeMode":"system","themeColor":"#3b5ba9","reducedMotion":false,"activeContextId":null}}';
+    expect(parseAndValidateBackup(polluted).ok).toBe(false);
+  });
 });

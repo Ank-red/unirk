@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MoneyKeeperSummaryWidget from "../components/MoneyKeeperSummaryWidget.svelte";
   import { formatYen } from "../core/subscriptionCalc.ts";
   import { ITEM_KIND_ICONS, ITEM_KIND_LABELS } from "../core/types.ts";
   import { unirkState } from "../states/unirkState.svelte.ts";
@@ -8,12 +9,13 @@
   {#if unirkState.workModeEnabled}
     <article class="unirk-work-banner round small-margin-bottom">
       <div class="row middle-align wrap">
-        <i>shield_lock</i>
+        <i aria-hidden="true">shield_lock</i>
         <div class="max unirk-minw0">
           <h6 class="small bold">仕事モード保護中（Privacy Filter 有効）</h6>
           <p class="small-text">
-            公開範囲が「仕事」以外、または非仕事タグ・非仕事コンテキストに紐づくデータは一覧・件数・サブスク合計・検索・期限通知から完全に除外されています（`Alt+W`
-            で切替）。
+            公開範囲が「仕事」以外、または非仕事タグ・非仕事コンテキストに紐づくデータは一覧・件数・サブスク合計・検索・期限通知・連携サマリーから完全に除外されています（<kbd
+              >Alt+W</kbd
+            > で切替）。
           </p>
         </div>
       </div>
@@ -21,8 +23,8 @@
   {/if}
 
   {#if unirkState.visibleItems.length === 0}
-    <article class="border round center-align padding">
-      <i>inbox</i>
+    <article class="border round center-align padding small-margin-bottom">
+      <i aria-hidden="true">inbox</i>
       <h5 class="small">表示できるアイテムがまだありません</h5>
       <p class="small-text">
         {unirkState.workModeEnabled
@@ -35,15 +37,16 @@
           class="primary"
           onclick={() => unirkState.openCreateDialog("todo")}
         >
-          <i>add</i>
+          <i aria-hidden="true">add</i>
           <span>最初のアイテムを作成</span>
         </button>
         <button
           type="button"
           class="border"
+          disabled={unirkState.isSaving}
           onclick={() => void unirkState.loadDemoSampleData()}
         >
-          <i>auto_awesome</i>
+          <i aria-hidden="true">auto_awesome</i>
           <span>デモサンプル投入</span>
         </button>
       </div>
@@ -58,7 +61,7 @@
         onclick={() => unirkState.navigateTo("items", "todo")}
       >
         <div class="row middle-align max-width">
-          <i class="primary-text">{ITEM_KIND_ICONS.todo}</i>
+          <i aria-hidden="true" class="primary-text">{ITEM_KIND_ICONS.todo}</i>
           <div class="max unirk-minw0 left-align">
             <div class="small-text muted">{ITEM_KIND_LABELS.todo}</div>
             <h5 class="bold">
@@ -82,7 +85,9 @@
         onclick={() => unirkState.navigateTo("items", "shopping")}
       >
         <div class="row middle-align max-width">
-          <i class="secondary-text">{ITEM_KIND_ICONS.shopping}</i>
+          <i aria-hidden="true" class="secondary-text"
+            >{ITEM_KIND_ICONS.shopping}</i
+          >
           <div class="max unirk-minw0 left-align">
             <div class="small-text muted">未購入の買い物</div>
             <h5 class="bold">
@@ -100,7 +105,9 @@
         onclick={() => unirkState.navigateTo("items", "subscription")}
       >
         <div class="row middle-align max-width">
-          <i class="tertiary-text">{ITEM_KIND_ICONS.subscription}</i>
+          <i aria-hidden="true" class="tertiary-text"
+            >{ITEM_KIND_ICONS.subscription}</i
+          >
           <div class="max unirk-minw0 left-align">
             <div class="small-text muted">
               有効サブスク（{unirkState.dashboardSummary
@@ -127,7 +134,7 @@
         onclick={() => unirkState.navigateTo("items", "place")}
       >
         <div class="row middle-align max-width">
-          <i class="primary-text">{ITEM_KIND_ICONS.place}</i>
+          <i aria-hidden="true" class="primary-text">{ITEM_KIND_ICONS.place}</i>
           <div class="max unirk-minw0 left-align">
             <div class="small-text muted">行きたい場所（未訪問）</div>
             <h5 class="bold">
@@ -145,7 +152,8 @@
         onclick={() => unirkState.navigateTo("items", "idea")}
       >
         <div class="row middle-align max-width">
-          <i class="secondary-text">{ITEM_KIND_ICONS.idea}</i>
+          <i aria-hidden="true" class="secondary-text">{ITEM_KIND_ICONS.idea}</i
+          >
           <div class="max unirk-minw0 left-align">
             <div class="small-text muted">育成中のアイデア</div>
             <h5 class="bold">
@@ -157,12 +165,16 @@
     </div>
   </div>
 
+  {#if !unirkState.workMode}
+    <MoneyKeeperSummaryWidget />
+  {/if}
+
   <div class="grid section-gap">
     <div class="s12 l6">
       <article class="border round">
         <div class="row middle-align">
-          <i>notifications_active</i>
-          <h6 class="small bold max">期限・請求予定（7日以内）</h6>
+          <i aria-hidden="true">notifications_active</i>
+          <h6 class="small bold max unirk-minw0">期限・請求予定（7日以内）</h6>
           <span class="small-text muted">{unirkState.dueAlerts.length} 件</span>
         </div>
         {#if unirkState.dueAlerts.length === 0}
@@ -173,7 +185,7 @@
           <ul class="list border small-space">
             {#each unirkState.dueAlerts as alert (alert.itemId)}
               <li class="row middle-align">
-                <i>{ITEM_KIND_ICONS[alert.kind]}</i>
+                <i aria-hidden="true">{ITEM_KIND_ICONS[alert.kind]}</i>
                 <div class="max unirk-minw0">
                   <div class="bold unirk-ellipsis">{alert.title}</div>
                   <div class="small-text muted">
@@ -207,8 +219,8 @@
     <div class="s12 l6">
       <article class="border round">
         <div class="row middle-align">
-          <i>push_pin</i>
-          <h6 class="small bold max">ピン留めアイテム</h6>
+          <i aria-hidden="true">push_pin</i>
+          <h6 class="small bold max unirk-minw0">ピン留めアイテム</h6>
           <span class="small-text muted"
             >{unirkState.pinnedItems.length} 件</span
           >
@@ -221,7 +233,7 @@
           <ul class="list border small-space">
             {#each unirkState.pinnedItems as item (item.id)}
               <li class="row middle-align">
-                <i>{ITEM_KIND_ICONS[item.kind]}</i>
+                <i aria-hidden="true">{ITEM_KIND_ICONS[item.kind]}</i>
                 <div class="max unirk-minw0">
                   <div class="bold unirk-ellipsis">{item.title}</div>
                   <div class="small-text muted unirk-ellipsis">
@@ -235,7 +247,7 @@
                   aria-label="編集"
                   onclick={() => unirkState.openEditDialog(item)}
                 >
-                  <i>edit</i>
+                  <i aria-hidden="true">edit</i>
                 </button>
               </li>
             {/each}

@@ -126,6 +126,26 @@ export interface UnirkContext {
   sortOrder: number;
 }
 
+/** 仕事モード解除時の保護設定（PIN ハッシュおよび／または ank.red パスキー） */
+export interface WorkModeUnlockProtection {
+  /** 解除保護を有効にするか（仕事モード ON は常に即時発動・OFF のみ保護対象） */
+  enabled: boolean;
+  /** PIN による解除を有効にするか */
+  pinEnabled: boolean;
+  /** PBKDF2-HMAC-SHA-256 導出ハッシュ（Base64・32 バイト） */
+  pinHash?: string;
+  /** ランダムソルト（Base64・16 バイト） */
+  pinSalt?: string;
+  /** PBKDF2 反復回数（210,000〜600,000） */
+  pinIterations?: number;
+  /** 登録済み ank.red パスキーによる解除を有効にするか */
+  passkeyEnabled: boolean;
+  /** 登録済みパスキーの credentialId（Base64 / Base64URL） */
+  passkeyCredentialId?: string;
+  /** 登録済みパスキーの RP ID（既定: "ank.red"） */
+  passkeyRpId?: string;
+}
+
 /** アプリ全体設定 */
 export interface UnirkSettings {
   id: "default";
@@ -134,6 +154,7 @@ export interface UnirkSettings {
   themeColor: string;
   reducedMotion: boolean;
   activeContextId: string | null;
+  workModeUnlock?: WorkModeUnlockProtection;
 }
 
 /** JSON バックアップフォーマット */
