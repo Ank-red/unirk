@@ -74,17 +74,18 @@
    - 初期状態 `workModeEnabled` は `localStorage.getItem("unirk:work-mode") === "1"` により同期初期化し、`storage` イベントで他タブの切替にも即時連動する。
 6. **解除保護・新規作成既定値・キーリピート防御**:
    - 仕事モード ON 中の新規アイテム作成では `visibility` を `"work"` に固定し、非公開タグ・非仕事コンテキストを選択させない。
-   - 仕事モード OFF への解除時は、解除 PIN または `ank.red` 共通パスキー認証が設定されている場合に検証を必須とする。
+   - 仕事モード OFF への解除時は、解除 PIN または `ank.red` 共通パスキー認証が設定されている場合に検証を必須とする。PIN 検証は 5 回連続失敗で 60 秒間ロックアウトし、ロックアウト状態は `localStorage` を使わず IndexedDB（Dexie）で永続管理する。
    - `Alt+W` ショートカットは `event.repeat` を無視して長押しによる高速点滅露出を防ぐ。
 
 ---
 
-## 4. IndexedDB スキーマ（Dexie `"unirk-db"`）
+## 4. IndexedDB スキーマ（Dexie `"unirk-db"` v2）
 
 - `items`: `id, kind, visibility, pinned, archived, updatedAt, *tags, *contextIds`
 - `tags`: `id, name, visibility`
 - `contexts`: `id, sortOrder, isWorkSafe`
 - `settings`: `id`（固定キー `"default"`）
+- `securityStates`: `id`（仕事モード解除 PIN の連続失敗ロックアウト状態 `"work-mode-pin-lockout"`）
 
 ---
 
