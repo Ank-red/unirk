@@ -6,14 +6,14 @@
 
 ## 1. 開発環境前提・技術スタック
 
-| 項目              | 採用技術・前提                                                                                       |
-| :---------------- | :--------------------------------------------------------------------------------------------------- |
-| ランタイム／管理  | **Bun**（フロントエンドコマンドは `bun --bun` により Bun ランタイムを明示固定）                      |
-| フロントエンド    | Svelte 5（Runes）＋ TypeScript 6（厳格設定）＋ Vite 8 ＋ `vite-plugin-pwa`                           |
-| UI フレームワーク | BeerCSS 5 ＋ `material-dynamic-colors`                                                               |
-| ローカル永続化    | Dexie 4（IndexedDB `"unirk-db"`）                                                                    |
-| 共通開発基盤      | `@ankred/toolkit-dev`（Vite メタデータ／CHANGELOG／README 安全 HTML 注入、SemVer リリース管理）      |
-| 本番ホスティング  | **Cloudflare Pages**（Git 自動ビルド非接続・GitHub Actions から `wrangler pages deploy` で直接配信） |
+| 項目              | 採用技術・前提                                                                                             |
+| :---------------- | :--------------------------------------------------------------------------------------------------------- |
+| ランタイム／管理  | **Bun**（フロントエンドコマンドは `bun --bun` により Bun ランタイムを明示固定）                            |
+| フロントエンド    | Svelte 5（Runes）＋ TypeScript 6 / `@typescript/native`（`tsgo` 厳格設定）＋ Vite 8 ＋ `vite-plugin-pwa`   |
+| UI フレームワーク | BeerCSS 5 ＋ `material-dynamic-colors`                                                                     |
+| ローカル永続化    | Dexie 4（IndexedDB `"unirk-db"` v2）                                                                       |
+| 共通開発基盤      | `@ankred/toolkit-dev`（`#prime` 直接追従・Vite メタデータ／CHANGELOG／README 安全 HTML 注入、SemVer 管理） |
+| 本番ホスティング  | **Cloudflare Pages**（Git 自動ビルド非接続・GitHub Actions から `wrangler pages deploy` で直接配信）       |
 
 - `wrangler.toml` には `pages_build_output_dir = "./dist"` を定義し、ビルド成果物 `dist/` を Direct Upload します。
 - 外部 Linter / Formatter（ESLint / Biome / Prettier / Stylelint 等）は導入せず、Bun 内蔵の `bun check` / `bun fmt` / `bun test` と `svelte-check` のみを使用します。
@@ -24,21 +24,21 @@
 
 Node.js が同居する CI 環境等で `vite` や `svelte-check` のシバンが Node.js を誤起動する事故を防ぐため、フロントエンド実行系は **`bun --bun`** を標準とします。
 
-| コマンド                   | 実行内容（想定・標準構成）                                              | 用途                                      |
-| :------------------------- | :---------------------------------------------------------------------- | :---------------------------------------- |
-| `bun install`              | 依存パッケージのインストール（CI では `bun install --frozen-lockfile`） | 環境構築                                  |
-| `bun run dev`              | `bun --bun vite`                                                        | 開発サーバー起動（既定 `127.0.0.1:5173`） |
-| `bun run check`            | `bun run check:svelte && bun check --no-script && bun fmt`              | ローカル検証（型・構文・自動整形）        |
-| `bun run check:ci`         | `bun run check:svelte && bun check --no-script && bun fmt --check`      | CI 同等検証（書き込みなし・差分検知失敗） |
-| `bun run check:svelte`     | `bun --bun svelte-check --tsconfig ./tsconfig.json --tsgo`              | Svelte / TypeScript 厳格型チェック        |
-| `bun test`                 | Bun テストランナー                                                      | ユニットテスト実行                        |
-| `bun run build`            | `bun --bun vite build`                                                  | 本番 PWA ビルド（`dist/` 出力）           |
-| `bun run preview`          | `bun --bun vite preview`                                                | 本番ビルド成果物のローカル確認            |
-| `bun run update`           | `ank-update`                                                            | `@ankred/toolkit-dev` タグ追従・依存更新  |
-| `bun run context`          | `ank-context`                                                           | AI コンテキスト用 Markdown 出力           |
-| `bun run changelog`        | `ank-changelog`                                                         | `README/CHANGELOG.md` の生成・更新        |
-| `bun run release:pre`      | `ank-release pre`（PR 同梱バンプ時は `--no-push`）                      | プレリリース版の SemVer バンプ            |
-| `bun run release:patch` 等 | `ank-release patch` / `minor` / `major` / `release`                     | 安定版 SemVer 更新・注釈付きタグ操作      |
+| コマンド                   | 実行内容（想定・標準構成）                                              | 用途                                            |
+| :------------------------- | :---------------------------------------------------------------------- | :---------------------------------------------- |
+| `bun install`              | 依存パッケージのインストール（CI では `bun install --frozen-lockfile`） | 環境構築                                        |
+| `bun run dev`              | `bun --bun vite`                                                        | 開発サーバー起動（既定 `127.0.0.1:5173`）       |
+| `bun run check`            | `bun run check:svelte && bun check --no-script && bun fmt`              | ローカル検証（型・構文・自動整形）              |
+| `bun run check:ci`         | `bun run check:svelte && bun check --no-script && bun fmt --check`      | CI 同等検証（書き込みなし・差分検知失敗）       |
+| `bun run check:svelte`     | `bun --bun svelte-check --tsconfig ./tsconfig.json --tsgo`              | Svelte / TypeScript 厳格型チェック              |
+| `bun test`                 | Bun テストランナー                                                      | ユニットテスト実行                              |
+| `bun run build`            | `bun --bun vite build`                                                  | 本番 PWA ビルド（`dist/` 出力）                 |
+| `bun run preview`          | `bun --bun vite preview`                                                | 本番ビルド成果物のローカル確認                  |
+| `bun run update`           | `ank-update`                                                            | `@ankred/toolkit-dev`（`#prime`）追従・依存更新 |
+| `bun run context`          | `ank-context`                                                           | AI コンテキスト用 Markdown 出力                 |
+| `bun run changelog`        | `ank-changelog`                                                         | `README/CHANGELOG.md` の生成・更新              |
+| `bun run release:pre`      | `ank-release pre`（PR 同梱バンプ時は `--no-push`）                      | プレリリース版の SemVer バンプ                  |
+| `bun run release:patch` 等 | `ank-release patch` / `minor` / `major` / `release`                     | 安定版 SemVer 更新・注釈付きタグ操作            |
 
 > [!NOTE]
 > ルート `README.md` はエンドユーザー向けガイドであり、`@ankred/toolkit-dev` 経由で安全 HTML 化してアプリ内の「使い方 / 概要」表示にも利用します。開発者向け仕様は本書および [`README/CODING_STANDARDS.md`](./CODING_STANDARDS.md) へ集約してください。
@@ -62,7 +62,7 @@ UNIRK の最重要セキュリティ境界は **仕事モード（Work-mode Priv
    - 仕事モード ON 中の更新・削除系メソッドは、現在可視なアイテム ID のみを操作対象とする。
    - 非仕事タグ／非安全コンテキスト削除やデモデータ投入時に、既存アイテムが意図せず仕事モード可視へ昇格・露出しないようにする。
    - `Alt+W` は `event.repeat` を無視して長押しによる高速点滅露出を防ぐ。
-   - 仕事モード OFF への解除時は、解除 PIN または `ank.red` 共通パスキーが設定されている場合に認証検証を必須とする。
+   - 仕事モード OFF への解除時は、解除 PIN または `ank.red` 共通パスキーが設定されている場合に認証検証を必須とする。PIN 検証は 5 回連続失敗で 60 秒間ロックアウトし、ロックアウト状態は `localStorage` を使わず IndexedDB（Dexie）に永続化する。
    - 同一オリジンの他タブからの `storage` イベントを購読し、別タブで仕事モード ON に切り替わった際も即時連動させる。
 
 ---
@@ -130,17 +130,18 @@ Svelte コンポーネントや CSS を変更した場合は、ローカル開�
 
 ### ブランチ・Worktree・PR 運用
 
-- **`prime` ブランチへの直コミット／直 push 禁止**: すべての変更は目的別ブランチ（`feat/*`, `fix/*`, `sec/*`, `docs/*`）および独立 Worktree（`.worktrees/<branch>`、`.gitignore` 除外済み）で行い、`gh pr create --base prime` で Pull Request を発行します。
-- **コミットメッセージ規約**: リリースノート・CHANGELOG の自動集計のため、先頭を以下 5 プレフィックスに統一します。
-  - `Add: ` / `Change: ` / `Fix: ` / `Remove: ` / `Dev: `
+- **`prime` ブランチへの直コミット／直 push 禁止**: すべての変更は目的別ブランチ（`feat/*`, `fix/*`, `sec/*`, `dev/*`, `docs/*`）および独立 Worktree（`.worktrees/<branch>`、`.gitignore` 除外済み）で行い、`gh pr create --base prime` で Pull Request を発行します。
+- **平易な日本語コミット規約**: リリースノート・CHANGELOG の自動集計のため、先頭を以下 5 プレフィックスに統一します。
+  - `Add: ` / `Change: ` / `Fix: ` / `Remove: ` — 1 行目には関数名・ファイル名・技術専門用語（CSP / Proxy / IndexedDB / PBKDF2 等）を書かず、使う人から見た変化を平易な日本語で記述します。
+  - `Dev: ` — 裏方実装・CI・規約整備・依存更新など、利用者向けの直接変更ではない作業に使用します。
 
 ### GitHub Actions ワークフロー
 
-| ワークフロー                    | トリガー                                           | 主な役割と権限境界                                                                               |
-| :------------------------------ | :------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`      | `pull_request` / `push`（`prime`）                 | `contents: read`・`persist-credentials: false` で `check:ci` → `bun test` → `bun run build` 検証 |
-| `.github/workflows/deploy.yml`  | `push`（`prime`）                                  | `concurrency` 直列化のもと `check:ci` → `bun test` → `bun run build` 後に Cloudflare Pages 公開  |
-| `.github/workflows/release.yml` | `push`（`prime` / `v*` タグ）・`workflow_dispatch` | `verify`（`contents: read`）通過後、`release`（`contents: write`）でタグ作成〜GitHub Release 化  |
+| ワークフロー                    | トリガー                                           | 主な役割と権限境界                                                                                    |
+| :------------------------------ | :------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`      | `pull_request` / `push`（`prime`）                 | `contents: read`・`persist-credentials: false` で `check:ci` → `bun test` → `bun run build` 検証      |
+| `.github/workflows/deploy.yml`  | `push`（`prime` / `v*` タグ）・`workflow_dispatch` | 出荷配備原則に基づき、安定版タグ（`vX.Y.Z`）で本番（`prime`）、`prime` push で Preview 環境へ分離配備 |
+| `.github/workflows/release.yml` | `push`（`prime` / `v*` タグ）・`workflow_dispatch` | `verify`（`contents: read`）通過後、`release`（`contents: write`）でタグ作成〜GitHub Release 化       |
 
 ### 自動プレリリースと安定版リリース手順
 

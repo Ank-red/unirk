@@ -2,7 +2,7 @@
   "name": "unirk",
   "appTitle": "UNIRK",
   "private": true,
-  "version": "0.1.0-pre.3",
+  "version": "0.1.0-pre.4",
   "type": "module",
   "description": "あらゆる個人情報を一元管理するローカルファースト・ライフ＆タスク管理 PWA",
   "author": {
@@ -53,7 +53,7 @@
     "material-dynamic-colors": "^1.2.0"
   },
   "devDependencies": {
-    "@ankred/toolkit-dev": "github:Ank-red/toolkit-dev#v1.0.0-pre.7",
+    "@ankred/toolkit-dev": "github:Ank-red/toolkit-dev#prime",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tsconfig/svelte": "^5.0.9",
     "@types/bun": "^1.4.5",
@@ -62,8 +62,8 @@
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.172.1"
   }
 }
