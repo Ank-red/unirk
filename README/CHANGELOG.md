@@ -1,9 +1,10 @@
 # 更新履歴
 
-## [0.1.0-pre.3] - 2026-12-08
+## [0.1.0-pre.4] - 2026-12-10
 
 ### ✨ 追加
 
+- 仕事モード解除の暗証番号を5回連続で間違えた際に60秒間入力を制限する保護機能を追加 ([`85ce297`](https://github.com/Ank-red/unirk/commit/85ce297))
 - 仕事モード完全アンマウント・PINおよびパスキー解除保護・MoneyKeeper E2EE受信ウィジェット・内蔵ガイドを実装 ([`bf82c5f`](https://github.com/Ank-red/unirk/commit/bf82c5f))
 - MoneyKeeper互換ANKRED PasskeyおよびE2EE財務サマリー受信コアを実装 ([`a729e19`](https://github.com/Ank-red/unirk/commit/a729e19))
 
