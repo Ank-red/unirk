@@ -8,12 +8,20 @@
  *   平文 PIN は一切永続化しない。検証時は定数時間比較を行う。
  */
 
-import type { WorkModeUnlockProtection } from "./types.ts";
+import type {
+  WorkModePinLockoutState,
+  WorkModeUnlockProtection,
+} from "./types.ts";
 import { isSafePlainRecord } from "./validation.ts";
 
 /** 仕事モード解除 PIN の最小・最大文字数 */
 export const WORK_MODE_PIN_MIN_LENGTH = 4;
 export const WORK_MODE_PIN_MAX_LENGTH = 32;
+
+/** 仕事モード解除 PIN の連続失敗ロックアウト閾値・クールダウン時間 */
+export const WORK_MODE_PIN_MAX_FAILED_ATTEMPTS = 5;
+export const WORK_MODE_PIN_LOCKOUT_DURATION_MS = 60_000;
+export const WORK_MODE_PIN_LOCKOUT_RECORD_ID = "work-mode-pin-lockout" as const;
 
 /** ランダムソルト長（16 バイト = 128 bit） */
 export const WORK_MODE_PIN_SALT_BYTES = 16;
@@ -379,4 +387,191 @@ export function validateWorkModeUnlockConfig(
     ...(passkeyCredentialId ? { passkeyCredentialId } : {}),
     ...(passkeyRpId ? { passkeyRpId } : {}),
   };
+}
+
+/** 失敗記録結果 */
+export interface WorkModePinFailureResult {
+  state: WorkModePinLockoutState;
+  lockedOut: boolean;
+  remainingAttempts: number;
+  remainingSeconds: number;
+}
+
+/**
+ * 初期（未ロック・失敗回数 0）の PIN ロックアウト状態を生成する
+ */
+export function createInitialPinLockoutState(
+  nowMs: number = Date.now(),
+): WorkModePinLockoutState {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  return {
+    id: WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+    failedAttempts: 0,
+    lockedUntilMs: null,
+    updatedAt: new Date(safeNow).toISOString(),
+  };
+}
+
+/**
+ * IndexedDB 等から読み込んだ PIN ロックアウト状態を安全に正規化する
+ *
+ * ロックアウト期限切れ・不正データの場合は安全にリセット済み状態へ戻し、
+ * 端末時計の巻き戻り等でロック期間が上限を超える場合は上限へクランプする。
+ */
+export function normalizePinLockoutState(
+  raw: unknown,
+  nowMs: number = Date.now(),
+): WorkModePinLockoutState {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  if (!isSafePlainRecord(raw)) {
+    return createInitialPinLockoutState(safeNow);
+  }
+
+  const rawAttempts =
+    typeof raw.failedAttempts === "number" &&
+    Number.isInteger(raw.failedAttempts) &&
+    raw.failedAttempts >= 0
+      ? Math.min(raw.failedAttempts, WORK_MODE_PIN_MAX_FAILED_ATTEMPTS)
+      : 0;
+
+  const rawLockedUntil =
+    typeof raw.lockedUntilMs === "number" && Number.isFinite(raw.lockedUntilMs)
+      ? raw.lockedUntilMs
+      : null;
+
+  const updatedAt =
+    typeof raw.updatedAt === "string" && raw.updatedAt.trim().length > 0
+      ? raw.updatedAt
+      : new Date(safeNow).toISOString();
+
+  if (rawLockedUntil !== null) {
+    if (rawLockedUntil <= safeNow) {
+      return createInitialPinLockoutState(safeNow);
+    }
+    const clampedLockedUntil = Math.min(
+      rawLockedUntil,
+      safeNow + WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+    );
+    return {
+      id: WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+      failedAttempts: WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
+      lockedUntilMs: clampedLockedUntil,
+      updatedAt,
+    };
+  }
+
+  return {
+    id: WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+    failedAttempts: rawAttempts,
+    lockedUntilMs: null,
+    updatedAt,
+  };
+}
+
+/**
+ * PIN ロックアウトの残り時間（ミリ秒）を返す（未ロックまたは期限切れ時は 0）
+ */
+export function getWorkModePinLockoutRemainingMs(
+  state?: WorkModePinLockoutState | null,
+  nowMs: number = Date.now(),
+): number {
+  if (
+    !state ||
+    typeof state.lockedUntilMs !== "number" ||
+    !Number.isFinite(state.lockedUntilMs)
+  ) {
+    return 0;
+  }
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  return Math.max(0, state.lockedUntilMs - safeNow);
+}
+
+/**
+ * 現在 PIN 検証がロックアウト中かを判定する
+ */
+export function isWorkModePinLockedOut(
+  state?: WorkModePinLockoutState | null,
+  nowMs: number = Date.now(),
+): boolean {
+  return getWorkModePinLockoutRemainingMs(state, nowMs) > 0;
+}
+
+/**
+ * PIN ロックアウトの残り時間（秒・切り上げ）を返す（未ロック時は 0）
+ */
+export function getWorkModePinLockoutRemainingSeconds(
+  state?: WorkModePinLockoutState | null,
+  nowMs: number = Date.now(),
+): number {
+  const remainingMs = getWorkModePinLockoutRemainingMs(state, nowMs);
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
+/**
+ * PIN 検証失敗を 1 回記録し、5 回連続失敗で 60 秒間のロックアウト状態へ遷移させる
+ */
+export function recordWorkModePinFailure(
+  current?: WorkModePinLockoutState | null,
+  nowMs: number = Date.now(),
+): WorkModePinFailureResult {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const normalized = normalizePinLockoutState(current, safeNow);
+
+  if (isWorkModePinLockedOut(normalized, safeNow)) {
+    return {
+      state: normalized,
+      lockedOut: true,
+      remainingAttempts: 0,
+      remainingSeconds: getWorkModePinLockoutRemainingSeconds(
+        normalized,
+        safeNow,
+      ),
+    };
+  }
+
+  const nextAttempts = Math.min(
+    normalized.failedAttempts + 1,
+    WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
+  );
+  const nowIso = new Date(safeNow).toISOString();
+
+  if (nextAttempts >= WORK_MODE_PIN_MAX_FAILED_ATTEMPTS) {
+    const lockedState: WorkModePinLockoutState = {
+      id: WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+      failedAttempts: WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
+      lockedUntilMs: safeNow + WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+      updatedAt: nowIso,
+    };
+    return {
+      state: lockedState,
+      lockedOut: true,
+      remainingAttempts: 0,
+      remainingSeconds: getWorkModePinLockoutRemainingSeconds(
+        lockedState,
+        safeNow,
+      ),
+    };
+  }
+
+  const nextState: WorkModePinLockoutState = {
+    id: WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+    failedAttempts: nextAttempts,
+    lockedUntilMs: null,
+    updatedAt: nowIso,
+  };
+  return {
+    state: nextState,
+    lockedOut: false,
+    remainingAttempts: WORK_MODE_PIN_MAX_FAILED_ATTEMPTS - nextAttempts,
+    remainingSeconds: 0,
+  };
+}
+
+/**
+ * PIN 認証成功・PIN 変更・初期化時にロックアウト状態をリセットする
+ */
+export function resetWorkModePinLockout(
+  nowMs: number = Date.now(),
+): WorkModePinLockoutState {
+  return createInitialPinLockoutState(nowMs);
 }

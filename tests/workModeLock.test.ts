@@ -2,10 +2,19 @@ import { describe, expect, test } from "bun:test";
 import {
   WORK_MODE_PIN_DEFAULT_ITERATIONS,
   WORK_MODE_PIN_DERIVED_BYTES,
+  WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+  WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
   WORK_MODE_PIN_SALT_BYTES,
+  createInitialPinLockoutState,
   createWorkModePinRecord,
   decodeBase64Flexible,
+  getWorkModePinLockoutRemainingMs,
+  getWorkModePinLockoutRemainingSeconds,
+  isWorkModePinLockedOut,
   isWorkModeUnlockProtected,
+  normalizePinLockoutState,
+  recordWorkModePinFailure,
+  resetWorkModePinLockout,
   validateWorkModePinFormat,
   validateWorkModeUnlockConfig,
   verifyWorkModePin,
@@ -93,5 +102,106 @@ describe("仕事モード解除保護 (workModeLock)", () => {
         passkeyEnabled: false,
       }),
     ).toBe("string");
+  });
+
+  test("5 回連続失敗で 60 秒間ロックアウトし、期限経過後に自動解除される", () => {
+    const t0 = Date.parse("2026-12-10T03:00:00.000Z");
+    let state = createInitialPinLockoutState(t0);
+
+    // 1〜4 回目の失敗は未ロックで残り試行回数が減算される
+    for (
+      let attempt = 1;
+      attempt < WORK_MODE_PIN_MAX_FAILED_ATTEMPTS;
+      attempt += 1
+    ) {
+      const res = recordWorkModePinFailure(state, t0 + attempt * 1000);
+      expect(res.lockedOut).toBe(false);
+      expect(res.state.failedAttempts).toBe(attempt);
+      expect(res.state.lockedUntilMs).toBeNull();
+      expect(res.remainingAttempts).toBe(
+        WORK_MODE_PIN_MAX_FAILED_ATTEMPTS - attempt,
+      );
+      expect(res.remainingSeconds).toBe(0);
+      state = res.state;
+    }
+
+    // 5 回目の失敗で 60 秒ロックアウト発動
+    const tFail5 = t0 + 5_000;
+    const lockedRes = recordWorkModePinFailure(state, tFail5);
+    expect(lockedRes.lockedOut).toBe(true);
+    expect(lockedRes.state.failedAttempts).toBe(
+      WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
+    );
+    expect(lockedRes.state.lockedUntilMs).toBe(
+      tFail5 + WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+    );
+    expect(lockedRes.remainingAttempts).toBe(0);
+    expect(lockedRes.remainingSeconds).toBe(60);
+    expect(isWorkModePinLockedOut(lockedRes.state, tFail5)).toBe(true);
+
+    // 30 秒経過時点では依然ロック中・追加失敗でもロック時刻は延長されない
+    const tMid = tFail5 + 30_000;
+    expect(getWorkModePinLockoutRemainingMs(lockedRes.state, tMid)).toBe(
+      30_000,
+    );
+    expect(getWorkModePinLockoutRemainingSeconds(lockedRes.state, tMid)).toBe(
+      30,
+    );
+    const duringLock = recordWorkModePinFailure(lockedRes.state, tMid);
+    expect(duringLock.lockedOut).toBe(true);
+    expect(duringLock.state.lockedUntilMs).toBe(lockedRes.state.lockedUntilMs);
+    expect(duringLock.remainingSeconds).toBe(30);
+
+    // 59.5 秒経過時点は切り上げで残り 1 秒
+    expect(
+      getWorkModePinLockoutRemainingSeconds(lockedRes.state, tFail5 + 59_500),
+    ).toBe(1);
+
+    // 60 秒経過後はロック解除され、次の失敗は 1 回目から再開
+    const tAfter = tFail5 + WORK_MODE_PIN_LOCKOUT_DURATION_MS;
+    expect(isWorkModePinLockedOut(lockedRes.state, tAfter)).toBe(false);
+    expect(getWorkModePinLockoutRemainingSeconds(lockedRes.state, tAfter)).toBe(
+      0,
+    );
+    const afterLockFail = recordWorkModePinFailure(lockedRes.state, tAfter);
+    expect(afterLockFail.lockedOut).toBe(false);
+    expect(afterLockFail.state.failedAttempts).toBe(1);
+    expect(afterLockFail.remainingAttempts).toBe(4);
+  });
+
+  test("リセットおよび異常・破損ロックアウトデータの正規化が安全に機能する", () => {
+    const t0 = Date.parse("2026-12-10T03:00:00.000Z");
+
+    // リセット時は失敗回数 0・未ロックに戻る
+    const reset = resetWorkModePinLockout(t0);
+    expect(reset.failedAttempts).toBe(0);
+    expect(reset.lockedUntilMs).toBeNull();
+    expect(isWorkModePinLockedOut(reset, t0)).toBe(false);
+
+    // 不正データや期限切れデータは初期化される
+    expect(normalizePinLockoutState(null, t0).failedAttempts).toBe(0);
+    expect(
+      normalizePinLockoutState(
+        {
+          id: "work-mode-pin-lockout",
+          failedAttempts: 5,
+          lockedUntilMs: t0 - 1,
+          updatedAt: new Date(t0 - 60_000).toISOString(),
+        },
+        t0,
+      ),
+    ).toMatchObject({ failedAttempts: 0, lockedUntilMs: null });
+
+    // 上限を超える未来のロック時刻は 60 秒上限へクランプされる
+    const clamped = normalizePinLockoutState(
+      {
+        id: "work-mode-pin-lockout",
+        failedAttempts: 5,
+        lockedUntilMs: t0 + 999_999_999,
+        updatedAt: new Date(t0).toISOString(),
+      },
+      t0,
+    );
+    expect(clamped.lockedUntilMs).toBe(t0 + WORK_MODE_PIN_LOCKOUT_DURATION_MS);
   });
 });

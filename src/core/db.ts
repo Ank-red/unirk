@@ -13,8 +13,14 @@ import type {
   UnirkItem,
   UnirkSettings,
   UnirkTag,
+  WorkModePinLockoutState,
 } from "./types.ts";
 import { sanitizeHexColor } from "./validation.ts";
+import {
+  createInitialPinLockoutState,
+  normalizePinLockoutState,
+  WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+} from "./workModeLock.ts";
 
 /** UNIRK の IndexedDB インスタンス型 */
 export type UnirkDatabase = Dexie & {
@@ -22,10 +28,11 @@ export type UnirkDatabase = Dexie & {
   tags: EntityTable<UnirkTag, "id">;
   contexts: EntityTable<UnirkContext, "id">;
   settings: EntityTable<UnirkSettings, "id">;
+  securityStates: EntityTable<WorkModePinLockoutState, "id">;
 };
 
 /**
- * UNIRK の IndexedDB（Dexie `"unirk-db"` v1）を生成・定義する
+ * UNIRK の IndexedDB（Dexie `"unirk-db"` v2）を生成・定義する
  */
 export function createUnirkDatabase(name = "unirk-db"): UnirkDatabase {
   const database = new Dexie(name) as UnirkDatabase;
@@ -35,6 +42,14 @@ export function createUnirkDatabase(name = "unirk-db"): UnirkDatabase {
     tags: "id, name, visibility",
     contexts: "id, sortOrder, isWorkSafe",
     settings: "id",
+  });
+  database.version(2).stores({
+    items:
+      "id, kind, visibility, pinned, archived, updatedAt, *tags, *contextIds",
+    tags: "id, name, visibility",
+    contexts: "id, sortOrder, isWorkSafe",
+    settings: "id",
+    securityStates: "id",
   });
   return database;
 }
@@ -48,6 +63,7 @@ export interface LoadedUnirkStore {
   tags: UnirkTag[];
   contexts: UnirkContext[];
   settings: UnirkSettings;
+  pinLockout: WorkModePinLockoutState;
 }
 
 function clonePlainInternal<T>(value: T, seen: WeakMap<object, unknown>): T {
@@ -120,10 +136,7 @@ export async function initializeAndLoadStore(
 ): Promise<LoadedUnirkStore> {
   return db.transaction(
     "rw",
-    db.items,
-    db.tags,
-    db.contexts,
-    db.settings,
+    [db.items, db.tags, db.contexts, db.settings, db.securityStates],
     async () => {
       let contexts = await db.contexts.orderBy("sortOrder").toArray();
       if (contexts.length === 0) {
@@ -140,13 +153,15 @@ export async function initializeAndLoadStore(
         settings = sanitizeSettingsRecord(settings);
       }
 
-      const [items, rawTags] = await Promise.all([
+      const [items, rawTags, rawLockout] = await Promise.all([
         db.items.toArray(),
         db.tags.toArray(),
+        db.securityStates.get(WORK_MODE_PIN_LOCKOUT_RECORD_ID),
       ]);
       const tags = rawTags.map((tag) => sanitizeTagRecord(tag));
+      const pinLockout = normalizePinLockoutState(rawLockout);
 
-      return { items, tags, contexts, settings };
+      return { items, tags, contexts, settings, pinLockout };
     },
   );
 }
@@ -264,6 +279,32 @@ export async function saveSettings(
   await db.settings.put(sanitizeSettingsRecord(settings));
 }
 
+/** 仕事モード解除 PIN のロックアウト状態を IndexedDB から読み込む */
+export async function loadWorkModePinLockout(
+  db: UnirkDatabase = unirkDb,
+  nowMs: number = Date.now(),
+): Promise<WorkModePinLockoutState> {
+  const raw = await db.securityStates.get(WORK_MODE_PIN_LOCKOUT_RECORD_ID);
+  return normalizePinLockoutState(raw, nowMs);
+}
+
+/** 仕事モード解除 PIN のロックアウト状態を IndexedDB へ永続化する */
+export async function saveWorkModePinLockout(
+  state: WorkModePinLockoutState,
+  db: UnirkDatabase = unirkDb,
+  nowMs: number = Date.now(),
+): Promise<void> {
+  const normalized = normalizePinLockoutState(clonePlain(state), nowMs);
+  await db.securityStates.put(clonePlain(normalized));
+}
+
+/** 仕事モード解除 PIN のロックアウト状態を IndexedDB から削除する */
+export async function clearWorkModePinLockout(
+  db: UnirkDatabase = unirkDb,
+): Promise<void> {
+  await db.securityStates.delete(WORK_MODE_PIN_LOCKOUT_RECORD_ID);
+}
+
 /**
  * 検証済みバックアップペイロードを単一トランザクションでアトミック復元する
  */
@@ -273,16 +314,14 @@ export async function restoreBackupAtomically(
 ): Promise<void> {
   await db.transaction(
     "rw",
-    db.items,
-    db.tags,
-    db.contexts,
-    db.settings,
+    [db.items, db.tags, db.contexts, db.settings, db.securityStates],
     async () => {
       await Promise.all([
         db.items.clear(),
         db.tags.clear(),
         db.contexts.clear(),
         db.settings.clear(),
+        db.securityStates.clear(),
       ]);
 
       await Promise.all([
@@ -358,16 +397,14 @@ export async function resetAllDataToInitial(
 
   await db.transaction(
     "rw",
-    db.items,
-    db.tags,
-    db.contexts,
-    db.settings,
+    [db.items, db.tags, db.contexts, db.settings, db.securityStates],
     async () => {
       await Promise.all([
         db.items.clear(),
         db.tags.clear(),
         db.contexts.clear(),
         db.settings.clear(),
+        db.securityStates.clear(),
       ]);
       await Promise.all([
         db.contexts.bulkPut(contexts),
@@ -381,5 +418,6 @@ export async function resetAllDataToInitial(
     tags: [],
     contexts,
     settings,
+    pinLockout: createInitialPinLockoutState(),
   };
 }

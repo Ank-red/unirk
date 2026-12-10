@@ -1,12 +1,15 @@
 import { parseAndValidateBackup, serializeBackup } from "../core/backup.ts";
 import {
+  clearWorkModePinLockout,
   deleteContextAndDetach,
   deleteItemById,
   deleteTagAndDetach,
   initializeAndLoadStore,
+  loadWorkModePinLockout,
   resetAllDataToInitial,
   restoreBackupAtomically,
   saveSettings,
+  saveWorkModePinLockout,
   seedDemoDatasetToDb,
   upsertContext,
   upsertItem,
@@ -54,6 +57,7 @@ import {
   type UnirkSettings,
   type UnirkTag,
   type VisibilityLevel,
+  type WorkModePinLockoutState,
   type WorkModeUnlockProtection,
 } from "../core/types.ts";
 import {
@@ -67,12 +71,18 @@ import {
   sanitizeHexColor,
 } from "../core/validation.ts";
 import {
+  createInitialPinLockoutState,
   createWorkModePinRecord,
   DEFAULT_WORK_MODE_UNLOCK,
+  getWorkModePinLockoutRemainingSeconds,
   hasConfiguredWorkModePasskey,
   hasConfiguredWorkModePin,
+  isWorkModePinLockedOut,
   isWorkModeUnlockProtected,
+  recordWorkModePinFailure,
+  resetWorkModePinLockout,
   verifyWorkModePin,
+  WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
 } from "../core/workModeLock.ts";
 
 /** 画面ルート識別子 */
@@ -478,6 +488,8 @@ export class UnirkState {
   unlockPinInput = $state("");
   unlockErrorMessage = $state<string | null>(null);
   unlockBusy = $state(false);
+  pinLockout = $state<WorkModePinLockoutState>(createInitialPinLockoutState());
+  private pinLockoutNowMs = $state<number>(Date.now());
 
   /** MoneyKeeper E2EE サマリー受信状態（復号済み平文はメモリのみ・絶対永続化禁止） */
   private readonly summarySession = new MoneyKeeperSummarySession();
@@ -502,6 +514,7 @@ export class UnirkState {
   });
 
   private statusTimerId: ReturnType<typeof setTimeout> | null = null;
+  private pinLockoutTimerId: ReturnType<typeof setInterval> | null = null;
   private initPromise: Promise<void> | null = null;
   private workModeChangedDuringInit = false;
 
@@ -608,6 +621,17 @@ export class UnirkState {
     hasConfiguredWorkModePasskey(this.settings.workModeUnlock),
   );
 
+  /** 仕事モード解除 PIN ロックアウトの残り秒数（0 なら未ロック） */
+  pinLockoutRemainingSeconds = $derived(
+    getWorkModePinLockoutRemainingSeconds(
+      this.pinLockout,
+      this.pinLockoutNowMs,
+    ),
+  );
+
+  /** 仕事モード解除 PIN が現在ロックアウト中か */
+  isPinLockedOut = $derived(this.pinLockoutRemainingSeconds > 0);
+
   /**
    * IndexedDB から初期データを読み込み、テーマと同期キャッシュを整合させる
    */
@@ -655,6 +679,8 @@ export class UnirkState {
       this.rawTags = loaded.tags;
       this.rawItems = loaded.items;
       this.settings = mergedSettings;
+      this.pinLockout = loaded.pinLockout;
+      this.syncPinLockoutTimer();
       this.workModeEnabled = resolvedWorkMode;
       this.selectedContextId = mergedSettings.activeContextId;
       this.todayIso = formatLocalDateIso();
@@ -776,8 +802,18 @@ export class UnirkState {
       return;
     }
     if (this.workModeUnlockProtected) {
+      if (this.initialized) {
+        try {
+          this.pinLockout = await loadWorkModePinLockout();
+        } catch {
+          // 読み込み失敗時はメモリ上の状態を維持
+        }
+      }
+      this.syncPinLockoutTimer();
       this.unlockPinInput = "";
-      this.unlockErrorMessage = null;
+      this.unlockErrorMessage = this.isPinLockedOut
+        ? `暗証番号（PIN）の入力がロックされています。あと ${this.pinLockoutRemainingSeconds} 秒お待ちください。`
+        : null;
       this.unlockDialogOpen = true;
       return;
     }
@@ -801,7 +837,49 @@ export class UnirkState {
     this.unlockErrorMessage = null;
   }
 
-  /** PIN で仕事モードを解除する */
+  private stopPinLockoutTimer(): void {
+    if (this.pinLockoutTimerId !== null) {
+      clearInterval(this.pinLockoutTimerId);
+      this.pinLockoutTimerId = null;
+    }
+  }
+
+  private syncPinLockoutTimer(): void {
+    const nowMs = Date.now();
+    this.pinLockoutNowMs = nowMs;
+    if (!isWorkModePinLockedOut(this.pinLockout, nowMs)) {
+      this.stopPinLockoutTimer();
+      if (this.pinLockout.lockedUntilMs !== null) {
+        this.pinLockout = resetWorkModePinLockout(nowMs);
+      }
+      return;
+    }
+    if (this.pinLockoutTimerId === null) {
+      this.pinLockoutTimerId = setInterval(() => {
+        const tickNow = Date.now();
+        this.pinLockoutNowMs = tickNow;
+        if (!isWorkModePinLockedOut(this.pinLockout, tickNow)) {
+          this.stopPinLockoutTimer();
+          this.pinLockout = resetWorkModePinLockout(tickNow);
+          this.unlockErrorMessage = null;
+        }
+      }, 1000);
+    }
+  }
+
+  private async resetPinLockoutState(): Promise<void> {
+    this.pinLockout = resetWorkModePinLockout();
+    this.syncPinLockoutTimer();
+    if (this.initialized) {
+      try {
+        await clearWorkModePinLockout();
+      } catch {
+        // 永続化クリア失敗時もメモリ上はリセット済み
+      }
+    }
+  }
+
+  /** PIN で仕事モードを解除する（5 回連続失敗で 60 秒ロックアウト・IndexedDB 永続化） */
   async unlockWorkModeWithPin(pin: string): Promise<boolean> {
     if (this.unlockBusy) {
       return false;
@@ -810,14 +888,47 @@ export class UnirkState {
       this.unlockErrorMessage = "PIN 解除は設定されていません。";
       return false;
     }
+
+    const checkNowMs = Date.now();
+    if (this.initialized) {
+      try {
+        this.pinLockout = await loadWorkModePinLockout(undefined, checkNowMs);
+      } catch {
+        // 読み込み失敗時はメモリ上の状態を継続使用
+      }
+    }
+    this.syncPinLockoutTimer();
+    if (isWorkModePinLockedOut(this.pinLockout, checkNowMs)) {
+      const remainingSeconds = getWorkModePinLockoutRemainingSeconds(
+        this.pinLockout,
+        checkNowMs,
+      );
+      this.unlockErrorMessage = `暗証番号（PIN）の入力がロックされています。あと ${remainingSeconds} 秒お待ちください。`;
+      return false;
+    }
+
     this.unlockBusy = true;
     this.unlockErrorMessage = null;
     try {
       const ok = await verifyWorkModePin(pin, this.settings.workModeUnlock);
       if (!ok) {
-        this.unlockErrorMessage = "暗証番号（PIN）が正しくありません。";
+        const failure = recordWorkModePinFailure(this.pinLockout, Date.now());
+        this.pinLockout = failure.state;
+        this.syncPinLockoutTimer();
+        if (this.initialized) {
+          try {
+            await saveWorkModePinLockout($state.snapshot(this.pinLockout));
+          } catch {
+            // DB 保存失敗時もメモリ上のロックアウトは維持
+          }
+        }
+        this.unlockPinInput = "";
+        this.unlockErrorMessage = failure.lockedOut
+          ? `暗証番号（PIN）の入力に ${WORK_MODE_PIN_MAX_FAILED_ATTEMPTS} 回連続で失敗したため、${failure.remainingSeconds} 秒間ロックしました。`
+          : `暗証番号（PIN）が正しくありません（あと ${failure.remainingAttempts} 回失敗すると 60 秒間ロックされます）。`;
         return false;
       }
+      await this.resetPinLockoutState();
       this.closeUnlockDialog();
       await this.setWorkMode(false);
       return true;
@@ -850,6 +961,7 @@ export class UnirkState {
         this.unlockErrorMessage = "パスキー認証がキャンセルされました。";
         return false;
       }
+      await this.resetPinLockoutState();
       this.closeUnlockDialog();
       await this.setWorkMode(false);
       return true;
@@ -1458,6 +1570,7 @@ export class UnirkState {
       };
       const ok = await this.persistUnlockConfig(nextUnlock);
       if (ok) {
+        await this.resetPinLockoutState();
         this.notifyStatus(
           "仕事モード解除用 PIN を登録し、解除保護を有効にしました",
         );
@@ -1495,6 +1608,7 @@ export class UnirkState {
     };
     const ok = await this.persistUnlockConfig(nextUnlock);
     if (ok) {
+      await this.resetPinLockoutState();
       this.notifyStatus("仕事モード解除用 PIN を削除しました");
     }
     return ok;
@@ -1713,11 +1827,13 @@ export class UnirkState {
 
     this.isSaving = true;
     try {
-      await restoreBackupAtomically(result.payload);
+      await restoreBackupAtomically($state.snapshot(result.payload));
       this.rawContexts = result.payload.contexts;
       this.rawTags = result.payload.tags;
       this.rawItems = result.payload.items;
       this.settings = result.payload.settings;
+      this.pinLockout = resetWorkModePinLockout();
+      this.syncPinLockoutTimer();
       this.workModeEnabled = result.payload.settings.workModeEnabled;
       writeWorkModeCache(this.workModeEnabled);
       this.selectedContextId = result.payload.settings.activeContextId;
@@ -1784,6 +1900,8 @@ export class UnirkState {
       this.rawTags = reset.tags;
       this.rawItems = reset.items;
       this.settings = reset.settings;
+      this.pinLockout = reset.pinLockout;
+      this.syncPinLockoutTimer();
       this.workModeEnabled = false;
       writeWorkModeCache(false);
       this.selectedTagId = null;

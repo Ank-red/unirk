@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { types } from "node:util";
 import {
+  clearWorkModePinLockout,
   clonePlain,
   deleteContextAndDetach,
   deleteTagAndDetach,
+  loadWorkModePinLockout,
+  saveWorkModePinLockout,
   seedDemoDatasetToDb,
   type UnirkDatabase,
 } from "../src/core/db.ts";
@@ -13,7 +16,12 @@ import type {
   UnirkItem,
   UnirkSettings,
   UnirkTag,
+  WorkModePinLockoutState,
 } from "../src/core/types.ts";
+import {
+  WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+  WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+} from "../src/core/workModeLock.ts";
 
 /**
  * Svelte 5 の深い $state Proxy を模して、オブジェクトと配列を再帰的に Proxy 化する
@@ -126,6 +134,7 @@ function createMockUnirkDb(initial: {
   tags?: UnirkTag[];
   contexts?: UnirkContext[];
   settings?: UnirkSettings[];
+  securityStates?: WorkModePinLockoutState[];
 }) {
   const itemMap = new Map<string, UnirkItem>(
     (initial.items ?? []).map((x) => [x.id, structuredClone(x)]),
@@ -138,6 +147,9 @@ function createMockUnirkDb(initial: {
   );
   const settingsMap = new Map<string, UnirkSettings>(
     (initial.settings ?? []).map((x) => [x.id, structuredClone(x)]),
+  );
+  const securityStateMap = new Map<string, WorkModePinLockoutState>(
+    (initial.securityStates ?? []).map((x) => [x.id, structuredClone(x)]),
   );
 
   const mockDb = {
@@ -182,13 +194,25 @@ function createMockUnirkDb(initial: {
         settingsMap.set(v.id, structuredClone(v));
       },
     },
+    securityStates: {
+      get: async (id: string) => securityStateMap.get(id),
+      put: async (v: WorkModePinLockoutState) => {
+        securityStateMap.set(v.id, structuredClone(v));
+      },
+      delete: async (id: string) => {
+        securityStateMap.delete(id);
+      },
+      clear: async () => {
+        securityStateMap.clear();
+      },
+    },
     transaction: async (...args: unknown[]) => {
       const fn = args[args.length - 1] as () => Promise<unknown>;
       return fn();
     },
   } as unknown as UnirkDatabase;
 
-  return { mockDb, itemMap, tagMap, contextMap };
+  return { mockDb, itemMap, tagMap, contextMap, securityStateMap };
 }
 
 describe("IndexedDB プライバシー境界保護 (db)", () => {
@@ -274,5 +298,43 @@ describe("IndexedDB プライバシー境界保護 (db)", () => {
     expect(ctxRes.demotedItemIds).toEqual(["item-hidden-by-ctx"]);
     expect(itemMap.get("item-hidden-by-ctx")?.visibility).toBe("personal");
     expect(itemMap.get("item-hidden-by-ctx")?.contextIds).toEqual([]);
+  });
+
+  test("PIN ロックアウト状態を IndexedDB（Proxy 安全）に永続化・読込・期限解除・削除できる", async () => {
+    const t0 = Date.parse("2026-12-10T03:00:00.000Z");
+    const { mockDb, securityStateMap } = createMockUnirkDb({});
+
+    const proxiedLockout: WorkModePinLockoutState = wrapDeepProxy({
+      id: WORK_MODE_PIN_LOCKOUT_RECORD_ID,
+      failedAttempts: 5,
+      lockedUntilMs: t0 + WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+      updatedAt: new Date(t0).toISOString(),
+    });
+    expect(types.isProxy(proxiedLockout)).toBe(true);
+
+    await saveWorkModePinLockout(proxiedLockout, mockDb, t0);
+    const saved = securityStateMap.get(WORK_MODE_PIN_LOCKOUT_RECORD_ID);
+    expect(saved).toBeDefined();
+    expect(types.isProxy(saved)).toBe(false);
+    expect(saved?.failedAttempts).toBe(5);
+
+    // 30 秒経過時点ではロックアウト維持
+    const loadedDuring = await loadWorkModePinLockout(mockDb, t0 + 30_000);
+    expect(loadedDuring.failedAttempts).toBe(5);
+    expect(loadedDuring.lockedUntilMs).toBe(
+      t0 + WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+    );
+
+    // 60 秒経過時点では自動リセット状態で返る
+    const loadedAfter = await loadWorkModePinLockout(
+      mockDb,
+      t0 + WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+    );
+    expect(loadedAfter.failedAttempts).toBe(0);
+    expect(loadedAfter.lockedUntilMs).toBeNull();
+
+    // 明示クリアで削除される
+    await clearWorkModePinLockout(mockDb);
+    expect(securityStateMap.has(WORK_MODE_PIN_LOCKOUT_RECORD_ID)).toBe(false);
   });
 });
