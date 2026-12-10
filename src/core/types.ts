@@ -146,6 +146,17 @@ export interface WorkModeUnlockProtection {
   passkeyRpId?: string;
 }
 
+/** 仕事モード解除 PIN の連続失敗ロックアウト状態（IndexedDB 永続化対象） */
+export interface WorkModePinLockoutState {
+  id: "work-mode-pin-lockout";
+  /** 連続失敗回数（0〜5） */
+  failedAttempts: number;
+  /** ロックアウト解除時刻（Unix ミリ秒、未ロック時は null） */
+  lockedUntilMs: number | null;
+  /** 最終更新時刻（ISO 8601 文字列） */
+  updatedAt: string;
+}
+
 /** アプリ全体設定 */
 export interface UnirkSettings {
   id: "default";

@@ -87,6 +87,17 @@
     {/if}
 
     {#if unirkState.canUnlockWithPin}
+      {#if unirkState.isPinLockedOut}
+        <article class="secondary-container round small-space" role="status">
+          <div class="row middle-align">
+            <i aria-hidden="true">timer</i>
+            <span class="max unirk-minw0">
+              連続失敗のため PIN 入力を一時停止中です（残り {unirkState.pinLockoutRemainingSeconds}
+              秒）
+            </span>
+          </div>
+        </article>
+      {/if}
       <form class="small-space" onsubmit={(e) => void handlePinSubmit(e)}>
         <div class="field label border">
           <input
@@ -97,6 +108,7 @@
             maxlength="32"
             required
             placeholder=" "
+            disabled={unirkState.unlockBusy || unirkState.isPinLockedOut}
             bind:value={unirkState.unlockPinInput}
           />
           <label for="workmode-unlock-pin">解除用 PIN（4〜32 文字）</label>
@@ -113,10 +125,18 @@
           <button
             type="submit"
             class="primary"
-            disabled={unirkState.unlockBusy || !unirkState.unlockPinInput}
+            disabled={unirkState.unlockBusy ||
+              unirkState.isPinLockedOut ||
+              !unirkState.unlockPinInput}
           >
             <i aria-hidden="true">lock_open</i>
-            <span>{unirkState.unlockBusy ? "検証中..." : "PIN で解除"}</span>
+            <span>
+              {unirkState.unlockBusy
+                ? "検証中..."
+                : unirkState.isPinLockedOut
+                  ? `ロック中 (${unirkState.pinLockoutRemainingSeconds}秒)`
+                  : "PIN で解除"}
+            </span>
           </button>
         </nav>
       </form>
