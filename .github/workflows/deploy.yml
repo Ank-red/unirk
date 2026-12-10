@@ -4,6 +4,18 @@ on:
   push:
     branches:
       - prime
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "デプロイ先環境（preview: プレビュー / production: 本番）"
+        required: false
+        default: "preview"
+        type: choice
+        options:
+          - preview
+          - production
 
 permissions:
   contents: read
@@ -15,37 +27,87 @@ concurrency:
 
 jobs:
   deploy:
-    name: Cloudflare Pages へのビルド＆デプロイ
+    name: Cloudflare Pages へのビルド＆デプロイ（出荷配備・Preview 分離）
     runs-on: ubuntu-latest
     permissions:
       contents: read
       deployments: write
     steps:
+      - name: デプロイ先環境の判定
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+
+          SHOULD_DEPLOY="false"
+          DEPLOY_BRANCH=""
+          DEPLOY_ENV=""
+
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
+            if [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              SHOULD_DEPLOY="true"
+              DEPLOY_BRANCH="prime"
+              DEPLOY_ENV="production"
+            else
+              echo "プレリリースタグ (${REF_NAME}) は本番出荷配備の対象外のためスキップします。"
+            fi
+          elif [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" = "prime" ]; then
+            SHOULD_DEPLOY="true"
+            DEPLOY_BRANCH="preview"
+            DEPLOY_ENV="preview"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            SHOULD_DEPLOY="true"
+            if [ "$INPUT_TARGET" = "production" ]; then
+              DEPLOY_BRANCH="prime"
+              DEPLOY_ENV="production"
+            else
+              DEPLOY_BRANCH="preview"
+              DEPLOY_ENV="preview"
+            fi
+          fi
+
+          {
+            echo "should_deploy=${SHOULD_DEPLOY}"
+            echo "deploy_branch=${DEPLOY_BRANCH}"
+            echo "deploy_env=${DEPLOY_ENV}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: リポジトリのチェックアウト
+        if: steps.target.outputs.should_deploy == 'true'
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Bun のセットアップ
+        if: steps.target.outputs.should_deploy == 'true'
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
       - name: パッケージのインストール
+        if: steps.target.outputs.should_deploy == 'true'
         run: bun install --frozen-lockfile
 
       - name: 型・構文・フォーマットチェック
+        if: steps.target.outputs.should_deploy == 'true'
         run: bun run check:ci
 
       - name: ユニットテストの実行
+        if: steps.target.outputs.should_deploy == 'true'
         run: bun test
 
       - name: ビルド処理
+        if: steps.target.outputs.should_deploy == 'true'
         run: bun run build
 
       - name: Cloudflare Pages に公開
+        if: steps.target.outputs.should_deploy == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=unirk --branch=prime
+          command: pages deploy dist --project-name=unirk --branch=${{ steps.target.outputs.deploy_branch }}
