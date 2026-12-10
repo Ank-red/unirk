@@ -74,10 +74,10 @@
 
 <Header />
 
-<main class="responsive unirk-container">
+<main class="responsive">
   {#if unirkState.errorMessage}
-    <article class="error round small-margin-bottom">
-      <div class="row middle-align">
+    <article class="error-container" role="alert">
+      <nav class="wrap">
         <i aria-hidden="true">error</i>
         <span class="max unirk-minw0">{unirkState.errorMessage}</span>
         <button
@@ -88,21 +88,21 @@
         >
           <i aria-hidden="true">close</i>
         </button>
-      </div>
+      </nav>
     </article>
   {/if}
 
   {#if unirkState.statusMessage}
-    <article class="secondary-container round small-margin-bottom">
-      <div class="row middle-align">
+    <article class="secondary-container" role="status">
+      <nav class="wrap">
         <i aria-hidden="true">info</i>
         <span class="max unirk-minw0">{unirkState.statusMessage}</span>
-      </div>
+      </nav>
     </article>
   {/if}
 
   {#if unirkState.loading && !unirkState.initialized}
-    <article class="border round center-align padding">
+    <article class="border center-align padding">
       <progress class="circle"></progress>
       <p class="small-text">ローカルデータを読み込んでいます...</p>
     </article>
@@ -113,13 +113,9 @@
   {:else}
     <SettingsView />
   {/if}
+
+  <div class="large-space s"></div>
 </main>
 
 <ItemEditorDialog />
 <WorkModeUnlockDialog />
-
-<style>
-  .small-margin-bottom {
-    margin-bottom: 0.75rem;
-  }
-</style>

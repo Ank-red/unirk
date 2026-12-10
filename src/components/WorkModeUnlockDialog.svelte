@@ -50,21 +50,23 @@
       </button>
     </div>
 
-    <p class="small-text muted small-space">
+    <div class="small-space"></div>
+    <p class="small-text">
       仕事モード解除保護が有効です。私的データの表示を再開するには認証を行ってください。
     </p>
 
     {#if unirkState.unlockErrorMessage}
-      <article class="error round small-space">
-        <div class="row middle-align">
+      <article class="error-container" role="alert">
+        <nav class="wrap">
           <i aria-hidden="true">error</i>
           <span class="max unirk-minw0">{unirkState.unlockErrorMessage}</span>
-        </div>
+        </nav>
       </article>
     {/if}
 
     {#if unirkState.canUnlockWithPasskey}
-      <div class="small-space">
+      <div class="small-space"></div>
+      <div>
         <button
           type="button"
           class="primary responsive"
@@ -79,7 +81,7 @@
           </span>
         </button>
         {#if !webAuthnSupported}
-          <p class="small-text muted">
+          <p class="small-text">
             このブラウザでは WebAuthn パスキーを利用できません。
           </p>
         {/if}
@@ -88,17 +90,18 @@
 
     {#if unirkState.canUnlockWithPin}
       {#if unirkState.isPinLockedOut}
-        <article class="secondary-container round small-space" role="status">
-          <div class="row middle-align">
+        <article class="secondary-container" role="status">
+          <nav class="wrap">
             <i aria-hidden="true">timer</i>
             <span class="max unirk-minw0">
               連続失敗のため PIN 入力を一時停止中です（残り {unirkState.pinLockoutRemainingSeconds}
               秒）
             </span>
-          </div>
+          </nav>
         </article>
       {/if}
-      <form class="small-space" onsubmit={(e) => void handlePinSubmit(e)}>
+      <div class="small-space"></div>
+      <form onsubmit={(e) => void handlePinSubmit(e)}>
         <div class="field label border">
           <input
             id="workmode-unlock-pin"
@@ -113,7 +116,8 @@
           />
           <label for="workmode-unlock-pin">解除用 PIN（4〜32 文字）</label>
         </div>
-        <nav class="right-align small-space">
+        <div class="small-space"></div>
+        <nav class="right-align">
           <button
             type="button"
             class="transparent"
@@ -141,7 +145,8 @@
         </nav>
       </form>
     {:else}
-      <nav class="right-align small-space">
+      <div class="small-space"></div>
+      <nav class="right-align">
         <button
           type="button"
           class="transparent"
@@ -157,9 +162,5 @@
 <style>
   .unirk-unlock-dialog {
     width: min(460px, calc(100vw - 1.5rem));
-  }
-
-  .muted {
-    color: var(--on-surface-variant);
   }
 </style>

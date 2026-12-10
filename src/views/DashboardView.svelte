@@ -5,9 +5,9 @@
   import { unirkState } from "../states/unirkState.svelte.ts";
 </script>
 
-<section class="unirk-dashboard">
+<section>
   {#if unirkState.workModeEnabled}
-    <article class="unirk-work-banner round small-margin-bottom">
+    <article class="primary-container" role="status">
       <div class="row middle-align wrap">
         <i aria-hidden="true">shield_lock</i>
         <div class="max unirk-minw0">
@@ -23,7 +23,7 @@
   {/if}
 
   {#if unirkState.visibleItems.length === 0}
-    <article class="border round center-align padding small-margin-bottom">
+    <article class="border center-align padding">
       <i aria-hidden="true">inbox</i>
       <h5 class="small">表示できるアイテムがまだありません</h5>
       <p class="small-text">
@@ -31,7 +31,7 @@
           ? "仕事モード ON 中のため、業務可視のデータのみが表示されます。新規追加するか設定からデモサンプルをお試しください。"
           : "右上の「追加」ボタンから ToDo・買い物・サブスク・行きたい場所・アイデアを登録するか、デモデータを投入できます。"}
       </p>
-      <div class="row center-align wrap small-gap">
+      <nav class="center-align wrap">
         <button
           type="button"
           class="primary"
@@ -49,67 +49,73 @@
           <i aria-hidden="true">auto_awesome</i>
           <span>デモサンプル投入</span>
         </button>
-      </div>
+      </nav>
     </article>
   {/if}
 
+  <div class="space"></div>
+
   <div class="grid">
     <div class="s12 m6 l4">
-      <button
-        type="button"
-        class="border round unirk-summary-card"
-        onclick={() => unirkState.navigateTo("items", "todo")}
-      >
-        <div class="row middle-align max-width">
+      <article class="border">
+        <nav>
           <i aria-hidden="true" class="primary-text">{ITEM_KIND_ICONS.todo}</i>
-          <div class="max unirk-minw0 left-align">
-            <div class="small-text muted">{ITEM_KIND_LABELS.todo}</div>
+          <div class="max unirk-minw0">
+            <div class="small-text">{ITEM_KIND_LABELS.todo}</div>
             <h5 class="bold">
               {unirkState.dashboardSummary.todoActiveCount} 件
             </h5>
           </div>
           {#if unirkState.dashboardSummary.todoDueTodayOrOverdueCount > 0}
-            <span class="badge error">
+            <span class="chip fill error">
               本日・超過 {unirkState.dashboardSummary
                 .todoDueTodayOrOverdueCount}
             </span>
           {/if}
-        </div>
-      </button>
+          <button
+            type="button"
+            class="transparent circle"
+            aria-label={`${ITEM_KIND_LABELS.todo}一覧を開く`}
+            onclick={() => unirkState.navigateTo("items", "todo")}
+          >
+            <i aria-hidden="true">chevron_right</i>
+          </button>
+        </nav>
+      </article>
     </div>
 
     <div class="s12 m6 l4">
-      <button
-        type="button"
-        class="border round unirk-summary-card"
-        onclick={() => unirkState.navigateTo("items", "shopping")}
-      >
-        <div class="row middle-align max-width">
+      <article class="border">
+        <nav>
           <i aria-hidden="true" class="secondary-text"
             >{ITEM_KIND_ICONS.shopping}</i
           >
-          <div class="max unirk-minw0 left-align">
-            <div class="small-text muted">未購入の買い物</div>
+          <div class="max unirk-minw0">
+            <div class="small-text">未購入の買い物</div>
             <h5 class="bold">
               {unirkState.dashboardSummary.shoppingPendingCount} 件
             </h5>
           </div>
-        </div>
-      </button>
+          <button
+            type="button"
+            class="transparent circle"
+            aria-label="買い物一覧を開く"
+            onclick={() => unirkState.navigateTo("items", "shopping")}
+          >
+            <i aria-hidden="true">chevron_right</i>
+          </button>
+        </nav>
+      </article>
     </div>
 
     <div class="s12 m6 l4">
-      <button
-        type="button"
-        class="border round unirk-summary-card"
-        onclick={() => unirkState.navigateTo("items", "subscription")}
-      >
-        <div class="row middle-align max-width">
+      <article class="border">
+        <nav>
           <i aria-hidden="true" class="tertiary-text"
             >{ITEM_KIND_ICONS.subscription}</i
           >
-          <div class="max unirk-minw0 left-align">
-            <div class="small-text muted">
+          <div class="max unirk-minw0">
+            <div class="small-text">
               有効サブスク（{unirkState.dashboardSummary
                 .subscriptionActiveCount} 件）
             </div>
@@ -117,51 +123,67 @@
               {formatYen(unirkState.dashboardSummary.subscriptionMonthlyYen)}
               <span class="small-text">/ 月</span>
             </h5>
-            <div class="small-text muted">
+            <div class="small-text">
               年額換算 {formatYen(
                 unirkState.dashboardSummary.subscriptionYearlyYen,
               )}
             </div>
           </div>
-        </div>
-      </button>
+          <button
+            type="button"
+            class="transparent circle"
+            aria-label="サブスク一覧を開く"
+            onclick={() => unirkState.navigateTo("items", "subscription")}
+          >
+            <i aria-hidden="true">chevron_right</i>
+          </button>
+        </nav>
+      </article>
     </div>
 
     <div class="s12 m6 l6">
-      <button
-        type="button"
-        class="border round unirk-summary-card"
-        onclick={() => unirkState.navigateTo("items", "place")}
-      >
-        <div class="row middle-align max-width">
+      <article class="border">
+        <nav>
           <i aria-hidden="true" class="primary-text">{ITEM_KIND_ICONS.place}</i>
-          <div class="max unirk-minw0 left-align">
-            <div class="small-text muted">行きたい場所（未訪問）</div>
+          <div class="max unirk-minw0">
+            <div class="small-text">行きたい場所（未訪問）</div>
             <h5 class="bold">
               {unirkState.dashboardSummary.placeUnvisitedCount} 件
             </h5>
           </div>
-        </div>
-      </button>
+          <button
+            type="button"
+            class="transparent circle"
+            aria-label="行きたい場所一覧を開く"
+            onclick={() => unirkState.navigateTo("items", "place")}
+          >
+            <i aria-hidden="true">chevron_right</i>
+          </button>
+        </nav>
+      </article>
     </div>
 
     <div class="s12 m6 l6">
-      <button
-        type="button"
-        class="border round unirk-summary-card"
-        onclick={() => unirkState.navigateTo("items", "idea")}
-      >
-        <div class="row middle-align max-width">
+      <article class="border">
+        <nav>
           <i aria-hidden="true" class="secondary-text">{ITEM_KIND_ICONS.idea}</i
           >
-          <div class="max unirk-minw0 left-align">
-            <div class="small-text muted">育成中のアイデア</div>
+          <div class="max unirk-minw0">
+            <div class="small-text">育成中のアイデア</div>
             <h5 class="bold">
               {unirkState.dashboardSummary.ideaActiveCount} 件
             </h5>
           </div>
-        </div>
-      </button>
+          <button
+            type="button"
+            class="transparent circle"
+            aria-label="アイデア一覧を開く"
+            onclick={() => unirkState.navigateTo("items", "idea")}
+          >
+            <i aria-hidden="true">chevron_right</i>
+          </button>
+        </nav>
+      </article>
     </div>
   </div>
 
@@ -169,36 +191,37 @@
     <MoneyKeeperSummaryWidget />
   {/if}
 
-  <div class="grid section-gap">
+  <div class="space"></div>
+
+  <div class="grid">
     <div class="s12 l6">
-      <article class="border round">
-        <div class="row middle-align">
+      <article class="border">
+        <nav>
           <i aria-hidden="true">notifications_active</i>
           <h6 class="small bold max unirk-minw0">期限・請求予定（7日以内）</h6>
-          <span class="small-text muted">{unirkState.dueAlerts.length} 件</span>
-        </div>
+          <span class="small-text">{unirkState.dueAlerts.length} 件</span>
+        </nav>
+        <div class="small-space"></div>
         {#if unirkState.dueAlerts.length === 0}
-          <p class="small-text muted small-space">
-            直近の期限通知はありません。
-          </p>
+          <p class="small-text">直近の期限通知はありません。</p>
         {:else}
-          <ul class="list border small-space">
+          <ul class="list border">
             {#each unirkState.dueAlerts as alert (alert.itemId)}
               <li class="row middle-align">
                 <i aria-hidden="true">{ITEM_KIND_ICONS[alert.kind]}</i>
                 <div class="max unirk-minw0">
                   <div class="bold unirk-ellipsis">{alert.title}</div>
-                  <div class="small-text muted">
+                  <div class="small-text">
                     {ITEM_KIND_LABELS[alert.kind]} ・ {alert.dueDate}
                   </div>
                 </div>
                 <span
-                  class={`unirk-badge-pill ${
+                  class={`chip ${
                     alert.overdue
-                      ? "error"
+                      ? "fill error"
                       : alert.daysRemaining === 0
-                        ? "primary"
-                        : "surface-variant"
+                        ? "fill primary"
+                        : ""
                   }`}
                 >
                   {#if alert.overdue}
@@ -217,26 +240,25 @@
     </div>
 
     <div class="s12 l6">
-      <article class="border round">
-        <div class="row middle-align">
+      <article class="border">
+        <nav>
           <i aria-hidden="true">push_pin</i>
           <h6 class="small bold max unirk-minw0">ピン留めアイテム</h6>
-          <span class="small-text muted"
-            >{unirkState.pinnedItems.length} 件</span
-          >
-        </div>
+          <span class="small-text">{unirkState.pinnedItems.length} 件</span>
+        </nav>
+        <div class="small-space"></div>
         {#if unirkState.pinnedItems.length === 0}
-          <p class="small-text muted small-space">
+          <p class="small-text">
             重要なアイテムをピン留めするとここに固定表示されます。
           </p>
         {:else}
-          <ul class="list border small-space">
+          <ul class="list border">
             {#each unirkState.pinnedItems as item (item.id)}
               <li class="row middle-align">
                 <i aria-hidden="true">{ITEM_KIND_ICONS[item.kind]}</i>
                 <div class="max unirk-minw0">
                   <div class="bold unirk-ellipsis">{item.title}</div>
-                  <div class="small-text muted unirk-ellipsis">
+                  <div class="small-text unirk-ellipsis">
                     {item.note || ITEM_KIND_LABELS[item.kind]}
                   </div>
                 </div>
@@ -257,42 +279,3 @@
     </div>
   </div>
 </section>
-
-<style>
-  .unirk-summary-card {
-    width: 100%;
-    height: auto;
-    min-height: 5.5rem;
-    padding: 1rem;
-    margin: 0;
-    justify-content: flex-start;
-    background-color: var(--surface-container-low);
-    color: var(--on-surface);
-    cursor: pointer;
-    transition: transform 0.15s ease;
-  }
-
-  .max-width {
-    width: 100%;
-  }
-
-  .unirk-summary-card:hover {
-    transform: translateY(-2px);
-  }
-
-  .section-gap {
-    margin-top: 1rem;
-  }
-
-  .small-margin-bottom {
-    margin-bottom: 1rem;
-  }
-
-  .small-gap {
-    gap: 0.5rem;
-  }
-
-  .muted {
-    color: var(--on-surface-variant);
-  }
-</style>
