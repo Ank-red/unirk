@@ -144,13 +144,13 @@
   }
 </script>
 
-<section class="unirk-settings">
-  <article class="border round">
-    <div class="row middle-align wrap">
+<section>
+  <article class="border">
+    <nav class="wrap">
       <i aria-hidden="true">shield_lock</i>
       <div class="max unirk-minw0">
         <h6 class="small bold">仕事モード（Work-mode Privacy Filter）</h6>
-        <p class="small-text muted">
+        <p class="small-text">
           ON
           にすると非「仕事」アイテム・非「仕事」タグ・非「仕事安全」コンテキスト・連携サマリーが一覧・検索・集計・通知から即座に除外されます（<kbd
             >Alt+W</kbd
@@ -165,24 +165,26 @@
         />
         <span>{unirkState.workModeEnabled ? "ON" : "OFF"}</span>
       </label>
-    </div>
+    </nav>
 
-    <div class="divider small-space"></div>
+    <div class="small-space"></div>
+    <div class="divider"></div>
+    <div class="small-space"></div>
 
-    <div class="row middle-align wrap small-gap">
+    <nav class="wrap">
       <i aria-hidden="true">enhanced_encryption</i>
       <div class="max unirk-minw0">
         <div class="bold small-text">
           仕事モード解除保護（任意 PIN / パスキー）
         </div>
-        <p class="small-text muted">
+        <p class="small-text">
           仕事モード ON（緊急秘匿）は常に認証なしで即座に発動します。解除保護を
           ON にすると、仕事モードを OFF へ戻すときのみ PIN または登録済み
           <code>ank.red</code> パスキー認証を求めます。
         </p>
       </div>
       {#if unirkState.workModeEnabled}
-        <span class="unirk-badge-pill surface-variant">
+        <span class="chip">
           {unirkState.workModeUnlockProtected
             ? "解除保護: 有効"
             : "解除保護: 無効"}
@@ -199,27 +201,29 @@
           <span>{unirkState.workModeUnlockProtected ? "ON" : "OFF"}</span>
         </label>
       {/if}
-    </div>
+    </nav>
 
     {#if !unirkState.workModeEnabled}
-      <div class="grid small-space">
+      <div class="space"></div>
+      <div class="grid">
         <div class="s12 l6">
-          <div class="border round small-padding">
-            <div class="row middle-align small-gap">
+          <article class="border">
+            <nav class="wrap">
               <i aria-hidden="true">pin</i>
               <span class="bold small-text max unirk-minw0"
                 >PIN 解除保護（4〜32 文字）</span
               >
               {#if unirkState.canUnlockWithPin}
-                <span class="unirk-badge-pill primary">登録済</span>
+                <span class="chip fill primary">登録済</span>
               {/if}
-            </div>
+            </nav>
 
             {#if pinFormError}
-              <p class="small-text error-text small-space">{pinFormError}</p>
+              <p class="small-text error-text">{pinFormError}</p>
             {/if}
 
-            <form class="small-space" onsubmit={(e) => void handleSavePin(e)}>
+            <div class="small-space"></div>
+            <form onsubmit={(e) => void handleSavePin(e)}>
               <div class="grid">
                 <div class="s12 m6">
                   <div class="field label border no-margin">
@@ -252,7 +256,8 @@
                   </div>
                 </div>
               </div>
-              <div class="row wrap right-align small-gap small-space">
+              <div class="small-space"></div>
+              <nav class="wrap right-align">
                 {#if unirkState.canUnlockWithPin}
                   <button
                     type="button"
@@ -276,23 +281,23 @@
                       : "PIN を登録"}</span
                   >
                 </button>
-              </div>
+              </nav>
             </form>
-          </div>
+          </article>
         </div>
 
         <div class="s12 l6">
-          <div class="border round small-padding">
-            <div class="row middle-align small-gap">
+          <article class="border">
+            <nav class="wrap">
               <i aria-hidden="true">passkey</i>
               <span class="bold small-text max unirk-minw0"
                 >パスキー解除保護（ank.red 共通）</span
               >
               {#if unirkState.canUnlockWithPasskey}
-                <span class="unirk-badge-pill primary">登録済</span>
+                <span class="chip fill primary">登録済</span>
               {/if}
-            </div>
-            <p class="small-text muted small-space">
+            </nav>
+            <p class="small-text">
               端末の生体認証・セキュリティキーで仕事モードを解除できます。
               {#if unirkState.settings.workModeUnlock?.passkeyRpId}
                 （RP ID: <code
@@ -300,7 +305,8 @@
                 >）
               {/if}
             </p>
-            <div class="row wrap small-gap small-space">
+            <div class="small-space"></div>
+            <nav class="wrap">
               <button
                 type="button"
                 class="border"
@@ -324,33 +330,34 @@
                   パスキー保護を解除
                 </button>
               {/if}
-            </div>
+            </nav>
             {#if !webAuthnSupported}
-              <p class="small-text muted small-space">
+              <p class="small-text">
                 このブラウザは WebAuthn パスキーに対応していません。
               </p>
             {/if}
-          </div>
+          </article>
         </div>
       </div>
     {/if}
   </article>
 
-  <article class="border round small-space">
+  <article class="border">
     <h6 class="small bold">コンテキスト管理</h6>
-    <p class="small-text muted">
+    <p class="small-text">
       {unirkState.workModeEnabled
         ? "仕事モード ON 中のため、仕事安全なコンテキストのみ表示・追加できます。"
         : "生活領域やシーンを管理します。「仕事モード表示可」が OFF のコンテキストは仕事モード中に完全隠蔽されます。"}
     </p>
 
-    <ul class="list border small-space">
+    <div class="small-space"></div>
+    <ul class="list border">
       {#each unirkState.visibleContexts as ctx (ctx.id)}
-        <li class="row middle-align wrap small-gap">
+        <li class="row middle-align wrap">
           <i aria-hidden="true">{ctx.icon}</i>
           <div class="max unirk-minw0">
             <div class="bold unirk-ellipsis">{ctx.name}</div>
-            <div class="small-text muted">
+            <div class="small-text">
               {ctx.isWorkSafe ? "仕事モード表示可" : "プライベート専用"}
             </div>
           </div>
@@ -401,10 +408,8 @@
       {/each}
     </ul>
 
-    <form
-      class="grid small-space middle-align"
-      onsubmit={(e) => void handleAddContext(e)}
-    >
+    <div class="space"></div>
+    <form class="grid middle-align" onsubmit={(e) => void handleAddContext(e)}>
       <div class="s12 m4">
         <div class="field label border no-margin">
           <input
@@ -429,7 +434,7 @@
       </div>
       <div class="s6 m3">
         {#if unirkState.workModeEnabled}
-          <span class="small-text muted">仕事安全（固定）</span>
+          <span class="small-text">仕事安全（固定）</span>
         {:else}
           <label class="checkbox">
             <input type="checkbox" bind:checked={newCtxWorkSafe} />
@@ -445,16 +450,17 @@
     </form>
   </article>
 
-  <article class="border round small-space">
+  <article class="border">
     <h6 class="small bold">タグ管理</h6>
-    <p class="small-text muted">
+    <p class="small-text">
       {unirkState.workModeEnabled
         ? "仕事モード ON 中のため、仕事用タグのみ表示・作成できます。"
         : "公開範囲ごとのタグを管理します。仕事以外のタグが付いたアイテムは仕事モード時に除外されます。"}
     </p>
 
     {#if unirkState.visibleTags.length > 0}
-      <div class="row wrap small-gap small-space">
+      <div class="small-space"></div>
+      <nav class="wrap">
         {#each unirkState.visibleTags as tag (tag.id)}
           <div class="chip border unirk-tag-chip">
             <span
@@ -463,7 +469,7 @@
             ></span>
             <span>{tag.name}</span>
             {#if !unirkState.workModeEnabled}
-              <span class="small-text muted">
+              <span class="small-text">
                 ({VISIBILITY_LABELS[tag.visibility]})
               </span>
             {/if}
@@ -501,13 +507,11 @@
             {/if}
           </div>
         {/each}
-      </div>
+      </nav>
     {/if}
 
-    <form
-      class="grid small-space middle-align"
-      onsubmit={(e) => void handleAddTag(e)}
-    >
+    <div class="space"></div>
+    <form class="grid middle-align" onsubmit={(e) => void handleAddTag(e)}>
       <div class="s12 m4">
         <div class="field label border no-margin">
           <input
@@ -550,9 +554,10 @@
     </form>
   </article>
 
-  <article class="border round small-space">
+  <article class="border">
     <h6 class="small bold">外観・アクセシビリティ</h6>
-    <div class="grid small-space middle-align">
+    <div class="small-space"></div>
+    <div class="grid middle-align">
       <div class="s12 m6">
         <div class="field label suffix border no-margin">
           <select
@@ -586,8 +591,9 @@
       </div>
     </div>
 
-    <div class="row wrap small-gap small-space middle-align">
-      <span class="small-text muted">アクセントカラー:</span>
+    <div class="space"></div>
+    <nav class="wrap">
+      <span class="small-text">アクセントカラー:</span>
       {#each THEME_COLOR_PRESETS as preset (preset.hex)}
         <button
           type="button"
@@ -603,22 +609,23 @@
           <span>{preset.label}</span>
         </button>
       {/each}
-    </div>
+    </nav>
   </article>
 
-  <article class="border round small-space">
+  <article class="border">
     <h6 class="small bold">JSON バックアップ＆アトミック復元</h6>
     {#if !unirkState.canExportBackup}
-      <p class="small-text muted">
+      <p class="small-text">
         仕事モード保護中のため、全データのバックアップ出力・復元は一時ロックされています。仕事モードを
         OFF にして実行してください。
       </p>
     {:else}
-      <p class="small-text muted">
+      <p class="small-text">
         スキーマ検証を通過した場合のみ、単一トランザクションで既存データを安全に置き換えます（上限
         16 MB）。
       </p>
-      <div class="row wrap small-gap small-space">
+      <div class="small-space"></div>
+      <nav class="wrap">
         <button type="button" class="primary" onclick={handleDownloadBackup}>
           <i aria-hidden="true">download</i>
           <span>JSON を書き出す</span>
@@ -638,9 +645,10 @@
           hidden
           onchange={(e) => void handleFileSelect(e)}
         />
-      </div>
+      </nav>
 
-      <div class="field textarea label border small-space">
+      <div class="small-space"></div>
+      <div class="field textarea label border">
         <textarea
           id="backup-json-text"
           rows="4"
@@ -652,8 +660,8 @@
       </div>
 
       {#if confirmRestoreSource}
-        <article class="secondary-container round small-space">
-          <div class="row middle-align wrap small-gap">
+        <article class="secondary-container">
+          <nav class="wrap">
             <i aria-hidden="true">warning</i>
             <span class="max unirk-minw0 small-text">
               {confirmRestoreSource}
@@ -676,10 +684,10 @@
             >
               キャンセル
             </button>
-          </div>
+          </nav>
         </article>
       {:else}
-        <div class="right-align">
+        <nav class="right-align">
           <button
             type="button"
             class="secondary"
@@ -691,14 +699,15 @@
             <i aria-hidden="true">restore</i>
             <span>テキストから検証・復元</span>
           </button>
-        </div>
+        </nav>
       {/if}
     {/if}
   </article>
 
-  <article class="border round small-space">
+  <article class="border">
     <h6 class="small bold">データメンテナンス</h6>
-    <div class="row wrap small-gap small-space">
+    <div class="small-space"></div>
+    <nav class="wrap">
       <button
         type="button"
         class="border"
@@ -745,15 +754,15 @@
           </button>
         {/if}
       {/if}
-    </div>
+    </nav>
   </article>
 
-  <article class="border round small-space">
-    <div class="row middle-align wrap small-gap">
+  <article class="border">
+    <nav class="wrap">
       <i aria-hidden="true">menu_book</i>
       <div class="max unirk-minw0">
         <h6 class="small bold">使い方・概要ガイド</h6>
-        <p class="small-text muted">
+        <p class="small-text">
           {__APP_TITLE__} v{__APP_VERSION__} ・ {__APP_LICENSE__}
         </p>
       </div>
@@ -769,26 +778,26 @@
           <span>{showChangelog ? "変更履歴を閉じる" : "変更履歴を表示"}</span>
         </button>
       {/if}
-    </div>
+    </nav>
 
     {#if showChangelog && __APP_CHANGELOG__.length > 0}
-      <div class="border round small-padding small-space">
+      <article class="border">
         <h6 class="small bold">更新履歴</h6>
         {#each __APP_CHANGELOG__ as rel (rel.version)}
-          <div class="small-space">
-            <div class="bold small-text">{rel.version}（{rel.date}）</div>
-            <ul class="unirk-changelog-list">
-              {#each rel.commits as entry (entry.hash)}
-                <li class="small-text">{entry.summary}</li>
-              {/each}
-            </ul>
-          </div>
+          <div class="small-space"></div>
+          <div class="bold small-text">{rel.version}（{rel.date}）</div>
+          <ul class="unirk-changelog-list">
+            {#each rel.commits as entry (entry.hash)}
+              <li class="small-text">{entry.summary}</li>
+            {/each}
+          </ul>
         {/each}
-      </div>
+      </article>
     {/if}
 
     {#if __APP_README_HTML__}
-      <div class="unirk-readme-content small-space">
+      <div class="small-space"></div>
+      <div class="unirk-readme-content">
         {@html __APP_README_HTML__}
       </div>
     {/if}
@@ -796,10 +805,6 @@
 </section>
 
 <style>
-  .small-gap {
-    gap: 0.45rem;
-  }
-
   .unirk-color-dot {
     width: 0.7rem;
     height: 0.7rem;
@@ -818,9 +823,5 @@
     min-height: 2rem;
     flex-wrap: wrap;
     padding-block: 0.2rem;
-  }
-
-  .muted {
-    color: var(--on-surface-variant);
   }
 </style>

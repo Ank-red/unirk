@@ -7,7 +7,5 @@ import App from "./App.svelte";
 
 registerSW({ immediate: true });
 
-const target = document.getElementById("app");
-if (target) {
-  mount(App, { target });
-}
+// BeerCSS のレイアウト規則（body 直下の nav / header / main）に合わせて body へ直接マウントする
+mount(App, { target: document.body });

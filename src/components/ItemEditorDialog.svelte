@@ -100,18 +100,19 @@
       {/if}
 
       {#if unirkState.workModeEnabled}
-        <div class="small-padding round unirk-work-banner small-margin">
-          <div class="row middle-align">
+        <article class="primary-container" role="status">
+          <nav class="wrap">
             <i aria-hidden="true">verified_user</i>
             <span class="max unirk-minw0">
               仕事モード ON
               中のため、公開範囲は「仕事」に固定され、業務安全なタグ・コンテキストのみ選択できます。
             </span>
-          </div>
-        </div>
+          </nav>
+        </article>
       {/if}
 
-      <div class="grid small-space">
+      <div class="small-space"></div>
+      <div class="grid">
         <div class="s12 m6">
           <div class="field label suffix border">
             <select
@@ -169,9 +170,10 @@
         </div>
       </div>
 
-      <div class="small-space">
+      <div class="small-space"></div>
+      <div>
         <p class="bold small-text">コンテキスト</p>
-        <div class="row wrap small-gap">
+        <nav class="wrap">
           {#each unirkState.visibleContexts as ctx (ctx.id)}
             <button
               type="button"
@@ -186,17 +188,18 @@
               <span>{ctx.name}</span>
             </button>
           {/each}
-        </div>
+        </nav>
       </div>
 
-      <div class="small-space">
+      <div class="small-space"></div>
+      <div>
         <p class="bold small-text">タグ</p>
         {#if unirkState.visibleTags.length === 0}
-          <p class="small-text muted">
+          <p class="small-text">
             選択可能なタグがありません（設定画面から追加できます）。
           </p>
         {:else}
-          <div class="row wrap small-gap">
+          <nav class="wrap">
             {#each unirkState.visibleTags as tag (tag.id)}
               <button
                 type="button"
@@ -214,14 +217,16 @@
                 <span>{tag.name}</span>
               </button>
             {/each}
-          </div>
+          </nav>
         {/if}
       </div>
 
-      <div class="divider small-space"></div>
+      <div class="small-space"></div>
+      <div class="divider"></div>
+      <div class="small-space"></div>
 
       {#if draft.kind === "todo"}
-        <div class="grid small-space">
+        <div class="grid">
           <div class="s6 m4">
             <div class="field label suffix border">
               <select id="todo-status" bind:value={draft.todoStatus}>
@@ -269,7 +274,7 @@
           </div>
         </div>
       {:else if draft.kind === "shopping"}
-        <div class="grid small-space">
+        <div class="grid">
           <div class="s6 m3">
             <div class="field label border">
               <input
@@ -325,7 +330,7 @@
           </div>
         </div>
       {:else if draft.kind === "subscription"}
-        <div class="grid small-space">
+        <div class="grid">
           <div class="s6 m4">
             <div class="field label border">
               <input
@@ -392,7 +397,7 @@
           </div>
         </div>
       {:else if draft.kind === "place"}
-        <div class="grid small-space">
+        <div class="grid">
           <div class="s12 m4">
             <div class="field label border">
               <input
@@ -448,7 +453,7 @@
           </div>
         </div>
       {:else if draft.kind === "idea"}
-        <div class="grid small-space">
+        <div class="grid">
           <div class="s12 m6">
             <div class="field label border">
               <input
@@ -474,7 +479,8 @@
         </div>
       {/if}
 
-      <div class="row wrap middle-align small-space">
+      <div class="small-space"></div>
+      <div class="row wrap middle-align">
         <label class="checkbox">
           <input type="checkbox" bind:checked={draft.pinned} />
           <span>ダッシュボードにピン留め</span>
@@ -487,7 +493,8 @@
         {/if}
       </div>
 
-      <nav class="right-align space-top">
+      <div class="space"></div>
+      <nav class="right-align">
         <button
           type="button"
           class="transparent"
@@ -517,17 +524,5 @@
     height: 0.65rem;
     border-radius: 999px;
     display: inline-block;
-  }
-
-  .small-gap {
-    gap: 0.45rem;
-  }
-
-  .space-top {
-    margin-top: 1rem;
-  }
-
-  .muted {
-    color: var(--on-surface-variant);
   }
 </style>
