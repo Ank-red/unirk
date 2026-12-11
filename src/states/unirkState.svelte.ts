@@ -60,6 +60,7 @@ import {
   type WorkModePinLockoutState,
   type WorkModeUnlockProtection,
 } from "../core/types.ts";
+import { runViewTransition } from "../core/ui/viewTransition.ts";
 import {
   hasForbiddenUrlScheme,
   isValidCalendarDateIso,
@@ -1010,10 +1011,15 @@ export class UnirkState {
 
   /** 画面を切り替える */
   navigateTo(view: AppView, kindFilter?: ItemKind | "all"): void {
-    this.activeView = view;
-    if (kindFilter !== undefined) {
-      this.selectedKind = kindFilter;
-    }
+    runViewTransition(
+      () => {
+        this.activeView = view;
+        if (kindFilter !== undefined) {
+          this.selectedKind = kindFilter;
+        }
+      },
+      { reduceMotion: this.settings.reducedMotion },
+    );
   }
 
   /** 新規作成モーダルを開く */
