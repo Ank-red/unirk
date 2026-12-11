@@ -31,7 +31,6 @@
     "check:svelte": "bun --bun svelte-check --tsconfig ./tsconfig.json --tsgo",
     "test": "bun test",
     "update": "ank-update",
-    "context": "ank-context",
     "changelog": "ank-changelog",
     "release:patch": "ank-release patch",
     "release:minor": "ank-release minor",
@@ -42,9 +41,6 @@
   "toolkitDev": {
     "release": {
       "changelogFile": "README/CHANGELOG.md"
-    },
-    "context": {
-      "outputFile": "context_unirk.md"
     }
   },
   "dependencies": {
