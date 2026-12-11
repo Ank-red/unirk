@@ -35,7 +35,6 @@ Node.js が同居する CI 環境等で `vite` や `svelte-check` のシバン�
 | `bun run build`            | `bun --bun vite build`                                                  | 本番 PWA ビルド（`dist/` 出力）                 |
 | `bun run preview`          | `bun --bun vite preview`                                                | 本番ビルド成果物のローカル確認                  |
 | `bun run update`           | `ank-update`                                                            | `@ankred/toolkit-dev`（`#prime`）追従・依存更新 |
-| `bun run context`          | `ank-context`                                                           | AI コンテキスト用 Markdown 出力                 |
 | `bun run changelog`        | `ank-changelog`                                                         | `README/CHANGELOG.md` の生成・更新              |
 | `bun run release:pre`      | `ank-release pre`（PR 同梱バンプ時は `--no-push`）                      | プレリリース版の SemVer バンプ                  |
 | `bun run release:patch` 等 | `ank-release patch` / `minor` / `major` / `release`                     | 安定版 SemVer 更新・注釈付きタグ操作            |

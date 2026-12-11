@@ -9,7 +9,7 @@
 - 共通コーディング規約: `../ankred-handler-one/standards/common.md`（ローカル並列配置時のみ参照）
 - 適用スタック規約: `../ankred-handler-one/standards/stack-svelte-ts.md`（ローカル並列配置時のみ参照）
 
-※本リポジトリ単体での実装は **実働部隊（Processor / Undertaker）** として進め、横断的な仕様変更・共通化が必要な場合は **管制（Handler One）**（または司令／ユーザー）へ報告すること。単体リポジトリのみを開いており `../ankred-handler-one/` が存在しない場合は、本ファイルと [`README/DEVELOPMENT.md`](./README/DEVELOPMENT.md) および [`README/CODING_STANDARDS.md`](./README/CODING_STANDARDS.md) に従って作業すること。
+※横断的な仕様変更・共通化が必要な場合はユーザーへ報告すること。単体リポジトリのみを開いており `../ankred-handler-one/` が存在しない場合は、本ファイルと [`README/DEVELOPMENT.md`](./README/DEVELOPMENT.md) および [`README/CODING_STANDARDS.md`](./README/CODING_STANDARDS.md) に従って作業すること。
 
 ## 2. プロジェクト概要・固有ドキュメント
 
@@ -23,10 +23,11 @@
 ## 3. 進行教義・ブランチ／開発環境ルール
 
 - **1 変更 1 ブランチ 1 PR（`prime` 直コミット／直 push 禁止）**:
-  - 機能追加・バグ修正・セキュリティ硬化・規約更新を問わず、`prime` ブランチへの直接コミット／push を禁止する。必ず目的別ブランチ（`feat/*`, `fix/*`, `sec/*`, `dev/*`, `docs/*`）を切り、全検証ゲート通過後に `gh pr create --base prime` で PR を提出する。
+  - 機能追加・バグ修正・セキュリティ硬化・規約更新を問わず、`prime` ブランチへの直接コミット／push を禁止する。必ず目的別ブランチ（`add/*`, `change/*`, `fix/*`, `remove/*`, `dev/*`）を切り、全検証ゲート通過後に `gh pr create --base prime` で PR を提出する。
 - **平易な日本語コミット規約**:
   - `Add:` / `Change:` / `Fix:` / `Remove:` の 1 行目には関数名・ファイル名・技術専門用語（CSP / Proxy / IndexedDB / PBKDF2 等）を一切書かず、使う人から見た変化を平易な日本語で記述する。
-  - 裏方実装・CI・規約整備・依存更新はすべて `Dev:` とする。
+  - 接頭辞は `Add:`（追加）/ `Change:`（変更）/ `Fix:`（修正）/ `Remove:`（削除）/ `Dev:` の 5 種のみとし、使う人から見た変化で選ぶ。
+  - 裏方実装・CI・規約整備・依存更新・バージョン更新など、使う人から見た挙動が変わらない変更はすべて `Dev:` とする。
 - **出荷配備（Release-Gated Deploy）原則**:
   - `prime` マージだけでは本番環境を自動更新せず、安定版タグ（`vX.Y.Z`）連動の本番デプロイおよび Preview 環境分離を維持する。
 - **Worktree による区画分離（`.worktrees/`）**:
@@ -58,4 +59,4 @@
 2. **ユニットテスト**: `bun test`
 3. **本番ビルド確認**: `bun run build`
 4. **UI 変更時の `chrome-devtools` MCP 実測検収**:
-   - Svelte / CSS 等の UI を変更した場合は、ローカル開発／プレビューサーバーを起動し、`chrome-devtools` MCP（`bunx` 構成・単体直列実行）で PC 幅（`1280×800`）・モバイル幅（`390×844`）のレイアウト崩れ・ライト／ダークテーマ切替・仕事モード DOM 完全破棄・コンソールエラー／404／CSP 違反ゼロを実測確認し、完了後にサーバープロセスを終了すること。
+   - Svelte / CSS 等の UI を変更した場合は、ローカル開発／プレビューサーバーを起動し、`chrome-devtools` MCP（`bunx` 構成・単体直列実行）で PC 幅（`1280×800`）・モバイル幅（`390×844`）のレイアウト崩れ・ライト／ダークテーマ切替・仕事モード DOM 完全破棄・コンソールエラー／404／CSP 違反ゼロを実測確認し、完了後にサーバープロセスを終了すること（利用できない環境ではその旨を PR に明記する）。

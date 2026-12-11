@@ -1,3 +1,30 @@
+/*
+ * インストール版でタイトルバー領域にアプリを広げた場合も、
+ * ヘッダーがウィンドウ操作ボタンと重ならないよう上端の余白に含める
+ */
+:root {
+  --top: max(env(safe-area-inset-top, 0px), env(titlebar-area-height, 0px));
+}
+
+/* 対応ブラウザでは画面の切り替えを View Transitions API で滑らかに表示する */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+html.reduced-motion::view-transition-group(*),
+html.reduced-motion::view-transition-old(*),
+html.reduced-motion::view-transition-new(*) {
+  animation: none !important;
+}
+
 html.reduced-motion *,
 html.reduced-motion *::before,
 html.reduced-motion *::after {
