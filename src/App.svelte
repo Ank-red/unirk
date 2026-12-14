@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { BarTitle } from "@ankred/toolkit-ui/svelte";
   import { onMount } from "svelte";
   import BarHeader from "./components/BarHeader.svelte";
   import DialogItemEditor from "./components/DialogItemEditor.svelte";
@@ -71,6 +72,15 @@
 </script>
 
 <svelte:window onkeydown={handleWindowKeydown} />
+
+<BarTitle
+  title={__APP_TITLE__}
+  version={__APP_VERSION__}
+  icon={unirkState.workModeEnabled ? "shield_lock" : "layers"}
+  titleAlign="left"
+  visibility="auto"
+  syncBeerCssTop={true}
+/>
 
 <BarHeader />
 
