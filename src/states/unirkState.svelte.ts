@@ -60,7 +60,7 @@ import {
   type WorkModePinLockoutState,
   type WorkModeUnlockProtection,
 } from "../core/types.ts";
-import { runViewTransition } from "../core/ui/viewTransition.ts";
+import { runViewTransition } from "../core/uiViewTransition.ts";
 import {
   hasForbiddenUrlScheme,
   isValidCalendarDateIso,

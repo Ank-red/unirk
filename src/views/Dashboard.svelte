@@ -1,5 +1,5 @@
 <script lang="ts">
-  import MoneyKeeperSummaryWidget from "../components/MoneyKeeperSummaryWidget.svelte";
+  import DashboardSummaryWidget from "./DashboardSummaryWidget.svelte";
   import { formatYen } from "../core/subscriptionCalc.ts";
   import { ITEM_KIND_ICONS, ITEM_KIND_LABELS } from "../core/types.ts";
   import { unirkState } from "../states/unirkState.svelte.ts";
@@ -188,7 +188,7 @@
   </div>
 
   {#if !unirkState.workMode}
-    <MoneyKeeperSummaryWidget />
+    <DashboardSummaryWidget />
   {/if}
 
   <div class="space"></div>

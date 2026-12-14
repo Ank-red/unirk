@@ -25,13 +25,14 @@
 - `src/states/`:
   - `unirkState.svelte.ts`: Svelte 5 Runes によるリアクティブ状態管理。UI コンポーネントには必ず仕事モードフィルタ通過後の `$derived` 値のみを公開し、すべての永続化境界で `$state.snapshot()` を適用する。
 - `src/components/`:
-  - `Header.svelte`: タイトル・仕事モードトグル・ナビゲーション・テーマ切替・新規作成ボタン。
-  - `ItemEditorDialog.svelte`: 5 種別対応の作成・編集モーダル（閉鎖・仕事モード ON 時にフォーム DOM を完全アンマウント）。
-  - その他、解除認証ダイアログや MoneyKeeper 財務サマリーウィジェット等の汎用 UI パーツ。
+  - `BarHeader.svelte`: タイトル・仕事モードトグル・ナビゲーション・テーマ切替・新規作成ボタン。
+  - `DialogItemEditor.svelte`: 5 種別対応の作成・編集モーダル（閉鎖・仕事モード ON 時にフォーム DOM を完全アンマウント）。
+  - `DialogWorkModeUnlock.svelte`: 仕事モード解除認証ダイアログ。
 - `src/views/`:
-  - `DashboardView.svelte`: 5 カテゴリサマリー・期限通知・ピン留め一覧・（通常モード限定）財務サマリーウィジェット。
-  - `ItemsView.svelte`: 種別タブ・全文検索・タグ／コンテキスト絞込・ワンタップ状態更新。
-  - `SettingsView.svelte`: コンテキスト／タグ管理・解除保護設定・E2EE 連携設定・テーマ／動き軽減・JSON バックアップ＆復元・データメンテナンス・アプリ内蔵使い方ガイド。
+  - `Dashboard.svelte`: 5 カテゴリサマリー・期限通知・ピン留め一覧・（通常モード限定）財務サマリーウィジェット。
+  - `DashboardSummaryWidget.svelte`: ダッシュボード専用の MoneyKeeper 財務サマリーウィジェット。
+  - `Items.svelte`: 種別タブ・全文検索・タグ／コンテキスト絞込・ワンタップ状態更新。
+  - `Settings.svelte`: コンテキスト／タグ管理・解除保護設定・E2EE 連携設定・テーマ／動き軽減・JSON バックアップ＆復元・データメンテナンス・アプリ内蔵使い方ガイド。
 - `public/`:
   - `_headers`: Cloudflare Pages 配信用の厳格な CSP・セキュリティヘッダ定義。
   - `icons/`: PWA アイコンアセット一式。

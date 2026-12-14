@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Header from "./components/Header.svelte";
-  import ItemEditorDialog from "./components/ItemEditorDialog.svelte";
-  import WorkModeUnlockDialog from "./components/WorkModeUnlockDialog.svelte";
+  import BarHeader from "./components/BarHeader.svelte";
+  import DialogItemEditor from "./components/DialogItemEditor.svelte";
+  import DialogWorkModeUnlock from "./components/DialogWorkModeUnlock.svelte";
   import { unirkState } from "./states/unirkState.svelte.ts";
-  import DashboardView from "./views/DashboardView.svelte";
-  import ItemsView from "./views/ItemsView.svelte";
-  import SettingsView from "./views/SettingsView.svelte";
+  import Dashboard from "./views/Dashboard.svelte";
+  import Items from "./views/Items.svelte";
+  import Settings from "./views/Settings.svelte";
 
   onMount(() => {
     void unirkState.init();
@@ -72,7 +72,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<Header />
+<BarHeader />
 
 <main class="responsive">
   {#if unirkState.errorMessage}
@@ -107,15 +107,15 @@
       <p class="small-text">ローカルデータを読み込んでいます...</p>
     </article>
   {:else if unirkState.activeView === "dashboard"}
-    <DashboardView />
+    <Dashboard />
   {:else if unirkState.activeView === "items"}
-    <ItemsView />
+    <Items />
   {:else}
-    <SettingsView />
+    <Settings />
   {/if}
 
   <div class="large-space s"></div>
 </main>
 
-<ItemEditorDialog />
-<WorkModeUnlockDialog />
+<DialogItemEditor />
+<DialogWorkModeUnlock />

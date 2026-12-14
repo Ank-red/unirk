@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { runViewTransition } from "../src/core/ui/viewTransition.ts";
+import { runViewTransition } from "../src/core/uiViewTransition.ts";
 
 const globals = globalThis as unknown as {
   document?: unknown;
