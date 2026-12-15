@@ -3,7 +3,10 @@
  * ヘッダーがウィンドウ操作ボタンと重ならないよう上端の余白に含める
  */
 :root {
-  --top: max(env(safe-area-inset-top, 0px), env(titlebar-area-height, 0px));
+  --top: var(
+    --ank-safe-top,
+    max(env(safe-area-inset-top, 0px), env(titlebar-area-height, 0px))
+  );
 }
 
 /* 対応ブラウザでは画面の切り替えを View Transitions API で滑らかに表示する */

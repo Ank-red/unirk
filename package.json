@@ -44,6 +44,7 @@
     }
   },
   "dependencies": {
+    "@ankred/toolkit-ui": "github:Ank-red/toolkit-ui#prime",
     "beercss": "^5.0.3",
     "dexie": "^4.4.7",
     "material-dynamic-colors": "^1.2.0"
