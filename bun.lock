@@ -5,13 +5,13 @@
     "": {
       "name": "unirk",
       "dependencies": {
-        "@ankred/toolkit-ui": "github:Ank-red/toolkit-ui#prime",
+        "@ankred/toolkit-ui": "^1.0.0",
         "beercss": "^5.0.3",
         "dexie": "^4.4.7",
         "material-dynamic-colors": "^1.2.0",
       },
       "devDependencies": {
-        "@ankred/toolkit-dev": "github:Ank-red/toolkit-dev#prime",
+        "@ankred/toolkit-dev": "^1.1.0",
         "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@tsconfig/svelte": "^5.0.9",
         "@types/bun": "^1.4.5",
@@ -27,9 +27,9 @@
     },
   },
   "packages": {
-    "@ankred/toolkit-dev": ["@ankred/toolkit-dev@github:Ank-red/toolkit-dev#a312e79", { "bin": { "toolkit-dev": "./cli.ts", "ank-dev": "./cli.ts", "ank-release": "./src/release.ts", "ank-context": "./src/context.ts", "ank-release-notes": "./src/releaseNotes.ts", "ank-changelog": "./src/changelog.ts", "ank-update": "./src/update.ts" } }, "Ank-red-toolkit-dev-a312e79", "sha512-k6nE3gfVG+om97Wtn3EOt2ZQWSc4OT+jb+Gz7zaetLjpe45+KBV+i2ErU/J1aGM/Sx5NbzyW4eOXQIJHP11eUw=="],
+    "@ankred/toolkit-dev": ["@ankred/toolkit-dev@1.1.0", "", { "bin": { "ank-dev": "cli.ts", "ank-context": "src/context.ts", "ank-release": "src/release.ts", "toolkit-dev": "cli.ts", "ank-changelog": "src/changelog.ts", "ank-ci-release": "src/ciRelease.ts", "ank-release-notes": "src/releaseNotes.ts" } }, "sha512-h2cR/zdbb08Lt+h5i7hrySOCB7Nco35uq1QK08CBaqxjBbJsOgqGf/7kK/F2n4Ytmwq3QjpSv7IjXn+kxhMKCQ=="],
 
-    "@ankred/toolkit-ui": ["@ankred/toolkit-ui@github:Ank-red/toolkit-ui#72ecf9a", { "dependencies": { "beercss": "^5.0.3" }, "peerDependencies": { "@tauri-apps/api": "^2.0.0", "svelte": "^5.0.0" }, "optionalPeers": ["@tauri-apps/api"] }, "Ank-red-toolkit-ui-72ecf9a", "sha512-H+FsknG+0swhwVNe7D4yVQsV4Q81GO1AmB1140zy/od2JhYz/IlWBesnnP9VXGRVovmR3HGx85CxjQGsoBES2Q=="],
+    "@ankred/toolkit-ui": ["@ankred/toolkit-ui@1.0.0", "", { "peerDependencies": { "@tauri-apps/api": "^2.0.0", "beercss": "^5.0.0", "svelte": "^5.0.0" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-gPgAqGNfsUOHFirRHti6pPPqgB0tM0voVabPuO2eFEg7o8FOEz99ZoenHr3BFPlDPiY0Y5LU03iCmDXmnrBCAQ=="],
 
     "@apideck/better-ajv-errors": ["@apideck/better-ajv-errors@0.3.7", "", { "dependencies": { "jsonpointer": "^5.0.1", "leven": "^3.1.0" }, "peerDependencies": { "ajv": ">=8" } }, "sha512-TajUJwGWbDwkCx/CZi7tRE8PVB7simCvKJfHUsSdvps+aTM/PDPP4gkLmKnc+x3CE//y9i/nj74GqdL/hwk7Iw=="],
 
