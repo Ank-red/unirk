@@ -55,7 +55,7 @@
 
 変更を行ったら、完了報告・PR 提出前に以下すべてがエラー・警告ゼロで通過することを確認する：
 
-1. **型・構文・フォーマットチェック**: `bun run check`（CI 同等検証: `bun run check`）
+1. **型・構文・フォーマットチェック**: `bun run check`
 2. **ユニットテスト**: `bun test`
 3. **本番ビルド確認**: `bun run build`
 4. **UI 変更時の `chrome-devtools` MCP 実測検収**:

@@ -28,8 +28,7 @@ Node.js が同居する CI 環境等で `vite` や `svelte-check` のシバン�
 | :------------------------- | :---------------------------------------------------------------------- | :---------------------------------------------- |
 | `bun install`              | 依存パッケージのインストール（CI では `bun install --frozen-lockfile`） | 環境構築                                        |
 | `bun run dev`              | `bun --bun vite`                                                        | 開発サーバー起動（既定 `127.0.0.1:5173`）       |
-| `bun run check`            | `bun run check:svelte && bun check --no-script && bun fmt`              | ローカル検証（型・構文・自動整形）              |
-| `bun run check`         | `bun run check:svelte && bun check --no-script && bun fmt --check`      | CI 同等検証（書き込みなし・差分検知失敗）       |
+| `bun run check`            | `bun run check:svelte && bun check --no-script && bun fmt`              | 検証ゲート（型・構文・自動整形）                |
 | `bun run check:svelte`     | `bun --bun svelte-check --tsconfig ./tsconfig.json --tsgo`              | Svelte / TypeScript 厳格型チェック              |
 | `bun test`                 | Bun テストランナー                                                      | ユニットテスト実行                              |
 | `bun run build`            | `bun --bun vite build`                                                  | 本番 PWA ビルド（`dist/` 出力）                 |
@@ -138,7 +137,7 @@ Svelte コンポーネントや CSS を変更した場合は、ローカル開�
 
 | ワークフロー                    | トリガー                                           | 主な役割と権限境界                                                                                    |
 | :------------------------------ | :------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`      | `pull_request` / `push`（`prime`）                 | `contents: read`・`persist-credentials: false` で `check` → `bun test` → `bun run build` 検証      |
+| `.github/workflows/ci.yml`      | `pull_request` / `push`（`prime`）                 | `contents: read`・`persist-credentials: false` で `check` → `bun test` → `bun run build` 検証         |
 | `.github/workflows/deploy.yml`  | `push`（`prime` / `v*` タグ）・`workflow_dispatch` | 出荷配備原則に基づき、安定版タグ（`vX.Y.Z`）で本番（`prime`）、`prime` push で Preview 環境へ分離配備 |
 | `.github/workflows/release.yml` | `push`（`prime` / `v*` タグ）・`workflow_dispatch` | `verify`（`contents: read`）通過後、`release`（`contents: write`）でタグ作成〜GitHub Release 化       |
 
