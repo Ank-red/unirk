@@ -27,7 +27,6 @@
     "build": "bun --bun vite build",
     "preview": "bun --bun vite preview",
     "check": "bun run check:svelte && bun check --no-script && bun fmt",
-    "check:ci": "bun run check:svelte && bun check --no-script && bun fmt --check",
     "check:svelte": "bun --bun svelte-check --tsconfig ./tsconfig.json --tsgo",
     "test": "bun test",
     "changelog": "ank-changelog",

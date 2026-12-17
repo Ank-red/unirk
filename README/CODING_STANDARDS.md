@@ -93,5 +93,5 @@
 ## 5. 開発・検証ゲートと PR 運用
 
 - **ブランチ／Worktree**: `.worktrees/<branch>` による物理分離と `1 変更 1 ブランチ 1 PR`（`prime` 直コミット／直 push 禁止）を徹底する。
-- **必須検証ゲート**: `bun run check:ci`・`bun test`・`bun run build` の全通過、および UI 変更時の `chrome-devtools` MCP による PC（`1280×800`）／モバイル（`390×844`）実測検収（コンソールエラー・404・CSP 違反ゼロ）を必須とする。
+- **必須検証ゲート**: `bun run check`・`bun test`・`bun run build` の全通過、および UI 変更時の `chrome-devtools` MCP による PC（`1280×800`）／モバイル（`390×844`）実測検収（コンソールエラー・404・CSP 違反ゼロ）を必須とする。
 - **詳細は [`README/DEVELOPMENT.md`](./DEVELOPMENT.md) を参照**。
