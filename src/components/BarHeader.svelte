@@ -129,3 +129,29 @@
     </button>
   </nav>
 </header>
+
+<style>
+  nav.bottom {
+    inline-size: 100%;
+    max-inline-size: 100vw;
+    gap: 0;
+    padding-inline: 0.25rem;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  nav.bottom > button {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: 0.25rem;
+    margin-inline: 0;
+  }
+
+  nav.bottom > button > span {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+  }
+</style>
