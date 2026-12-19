@@ -1,3 +1,5 @@
+/** 仕事モード同期判定・フェイルクローズデータフィルタ・検索・ダッシュボード集計純粋関数群 */
+
 import {
   calculateSubscriptionTotals,
   getEffectiveNextBillingDate,

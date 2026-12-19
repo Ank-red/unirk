@@ -16,7 +16,7 @@
 **UNIRK** — あらゆる個人情報を一元管理するローカルファースト・ライフ＆タスク管理 PWA（ライセンス: `GPL-3.0-only`）
 
 - エンドユーザー向けガイド（アプリ内蔵元）: [`README.md`](./README.md)
-- 開発ガイド・ビルド／CSP／E2EE 契約／リリース手順: [`README/DEVELOPMENT.md`](./README/DEVELOPMENT.md)
+- 開発ガイド・ビルド／CSP／リリース手順: [`README/DEVELOPMENT.md`](./README/DEVELOPMENT.md)
 - 固有コーディング規約: [`README/CODING_STANDARDS.md`](./README/CODING_STANDARDS.md)
 - 更新履歴: [`README/CHANGELOG.md`](./README/CHANGELOG.md)
 
@@ -45,7 +45,6 @@
   - `localStorage` キー `"unirk:work-mode"` により初期描画前から同期判定し、リロード時に私的アイテムを一瞬も描画しないこと。
   - 仕事モード ON 中は、`visibility !== "work"` のアイテムだけでなく、非 `work` タグおよび非 `isWorkSafe` コンテキスト（未解決の孤立 ID 含む）に紐づくアイテム・タグ候補・コンテキスト自体を、一覧・件数・サブスク合計金額・全文検索・期限通知のすべてからデータフィルタ層で完全に除外すること（CSS 非表示禁止）。
   - 仕事モード ON 切替時およびモーダル閉鎖時は、編集フォームの `draft`・検索語 `searchQuery`・バックアップ生 JSON テキストを即時初期化し、`{#if ...}` によりフォーム DOM を完全にアンマウントすること。
-  - **MoneyKeeper 財務サマリーウィジェット（`ankred-e2ee-summary-v1`）の仕事モード時完全破棄**: 仕事モード ON 中は財務サマリーウィジェットを DOM から完全にアンマウントし、メモリ上の復号済み財務データも即座に破棄すること。
 - **仕事モード解除保護・状態操作ガード・境界検証**:
   - 仕事モード OFF への解除時は、解除 PIN または `ank.red` 共通パスキーが設定されている場合に認証検証を必須とすること。PIN 検証は 5 回連続失敗で 60 秒間ロックアウトし、ロックアウト状態は `localStorage` を使用せず IndexedDB（Dexie）へ永続化すること。`Alt+W` は `event.repeat` を無視し、他タブからの `storage` イベントにも即時同期すること。
   - 仕事モード ON 中の更新・削除操作は現在可視なアイテム ID のみに制限し、非仕事タグ／非安全コンテキスト削除やデモデータ投入によって秘匿アイテムが仕事モード可視へ誤昇格しないこと。

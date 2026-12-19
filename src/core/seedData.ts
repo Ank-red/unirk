@@ -1,3 +1,5 @@
+/** 初期プリセットコンテキスト・デフォルト設定・デモサンプルデータ生成 */
+
 import { formatLocalDateIso } from "./privacyFilter.ts";
 import type {
   UnirkContext,

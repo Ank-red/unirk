@@ -1,5 +1,5 @@
+<!-- ダッシュボード画面：5 カテゴリ集計・期限通知・ピン留め一覧 -->
 <script lang="ts">
-  import DashboardSummaryWidget from "./DashboardSummaryWidget.svelte";
   import { formatYen } from "../core/subscriptionCalc.ts";
   import { ITEM_KIND_ICONS, ITEM_KIND_LABELS } from "../core/types.ts";
   import { unirkState } from "../states/unirkState.svelte.ts";
@@ -13,7 +13,7 @@
         <div class="max unirk-minw0">
           <h6 class="small bold">仕事モード保護中（Privacy Filter 有効）</h6>
           <p class="small-text">
-            公開範囲が「仕事」以外、または非仕事タグ・非仕事コンテキストに紐づくデータは一覧・件数・サブスク合計・検索・期限通知・連携サマリーから完全に除外されています（<kbd
+            公開範囲が「仕事」以外、または非仕事タグ・非仕事コンテキストに紐づくデータは一覧・件数・サブスク合計・検索・期限通知から完全に除外されています（<kbd
               >Alt+W</kbd
             > で切替）。
           </p>
@@ -186,10 +186,6 @@
       </article>
     </div>
   </div>
-
-  {#if !unirkState.workMode}
-    <DashboardSummaryWidget />
-  {/if}
 
   <div class="space"></div>
 

@@ -1,25 +1,25 @@
+/** JSON バックアップのシリアライズおよび厳格バリデーション付きパーサー */
+
 import { clonePlain } from "./db.ts";
-import {
-  ITEM_KINDS,
-  THEME_MODES,
-  VISIBILITY_LEVELS,
-  type BillingCycle,
-  type IdeaMeta,
-  type IdeaStatus,
-  type ItemKind,
-  type PlaceMeta,
-  type ShoppingMeta,
-  type SubscriptionMeta,
-  type ThemeMode,
-  type TodoMeta,
-  type TodoPriority,
-  type TodoStatus,
-  type UnirkBackupPayload,
-  type UnirkContext,
-  type UnirkItem,
-  type UnirkSettings,
-  type UnirkTag,
-  type VisibilityLevel,
+import { ITEM_KINDS, THEME_MODES, VISIBILITY_LEVELS } from "./types.ts";
+import type {
+  BillingCycle,
+  IdeaMeta,
+  IdeaStatus,
+  ItemKind,
+  PlaceMeta,
+  ShoppingMeta,
+  SubscriptionMeta,
+  ThemeMode,
+  TodoMeta,
+  TodoPriority,
+  TodoStatus,
+  UnirkBackupPayload,
+  UnirkContext,
+  UnirkItem,
+  UnirkSettings,
+  UnirkTag,
+  VisibilityLevel,
 } from "./types.ts";
 import {
   containsPrototypePollutionKey,

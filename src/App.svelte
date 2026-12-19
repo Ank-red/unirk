@@ -1,3 +1,4 @@
+<!-- アプリルートシェル：タイトルバー・ヘッダー・画面切替・キーボード保護ショートカット -->
 <script lang="ts">
   import { BarTitle } from "@ankred/toolkit-ui/svelte";
   import { onMount } from "svelte";

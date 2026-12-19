@@ -1,3 +1,5 @@
+/** サブスクリプションの月額／年額換算・合計金額算出・請求日計算純粋関数群 */
+
 import type {
   BillingCycle,
   SubscriptionMeta,

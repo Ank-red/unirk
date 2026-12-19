@@ -1,3 +1,5 @@
+/** View Transitions API を用いた安全な画面切替アニメーションラッパー */
+
 import { flushSync } from "svelte";
 
 interface ViewTransitionDocument {
