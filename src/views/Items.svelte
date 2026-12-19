@@ -1,3 +1,4 @@
+<!-- アイテム一覧画面：種別タブ・全文検索・タグ／コンテキスト絞込・ワンタップ状態更新 -->
 <script lang="ts">
   import {
     getItemMetaBadges,
@@ -9,8 +10,8 @@
     ITEM_KIND_ICONS,
     ITEM_KIND_LABELS,
     VISIBILITY_LABELS,
-    type UnirkItem,
   } from "../core/types.ts";
+  import type { UnirkItem } from "../core/types.ts";
   import {
     sanitizeExternalHttpUrl,
     sanitizeHexColor,

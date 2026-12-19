@@ -1,5 +1,7 @@
+<!-- 共通ヘッダー／モバイル下部ナビゲーション：画面遷移・仕事モード切替・テーマ切替 -->
 <script lang="ts">
-  import { unirkState, type AppView } from "../states/unirkState.svelte.ts";
+  import { unirkState } from "../states/unirkState.svelte.ts";
+  import type { AppView } from "../states/unirkState.svelte.ts";
 
   const navItems: readonly { id: AppView; label: string; icon: string }[] = [
     { id: "dashboard", label: "ダッシュボード", icon: "dashboard" },

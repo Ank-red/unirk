@@ -1,3 +1,4 @@
+<!-- ダッシュボード画面：5 カテゴリ集計・期限通知・ピン留め一覧 -->
 <script lang="ts">
   import { formatYen } from "../core/subscriptionCalc.ts";
   import { ITEM_KIND_ICONS, ITEM_KIND_LABELS } from "../core/types.ts";

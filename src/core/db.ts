@@ -1,4 +1,7 @@
-import { Dexie, type EntityTable } from "dexie";
+/** IndexedDB（Dexie `"unirk-db"` v2）定義とトランザクション永続化操作 */
+
+import { Dexie } from "dexie";
+import type { EntityTable } from "dexie";
 import {
   detachContextFromItemSafely,
   detachTagFromItemSafely,

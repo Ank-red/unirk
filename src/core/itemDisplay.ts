@@ -1,3 +1,5 @@
+/** アイテム一覧表示用のステータス判定・ラベル・メタバッジ生成ヘルパー */
+
 import { formatLocalDateIso } from "./privacyFilter.ts";
 import {
   formatYen,

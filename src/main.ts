@@ -1,3 +1,5 @@
+/** UNIRK PWA エントリポイント（BeerCSS / Service Worker / Svelte マウント） */
+
 import "beercss";
 import "material-dynamic-colors";
 import "./app.css";

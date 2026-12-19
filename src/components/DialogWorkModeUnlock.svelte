@@ -1,3 +1,4 @@
+<!-- 仕事モード解除認証モーダル（PIN / 単体パスキー） -->
 <script lang="ts">
   import { isWebAuthnAvailable } from "../core/workModePasskey.ts";
   import { unirkState } from "../states/unirkState.svelte.ts";

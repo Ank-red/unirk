@@ -1,3 +1,5 @@
+/** UNIRK 統一アイテム・タグ・コンテキスト・設定・バックアップの共通型定義 */
+
 /** UNIRK で管理する統一アイテム種別 */
 export type ItemKind = "todo" | "shopping" | "subscription" | "place" | "idea";
 

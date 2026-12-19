@@ -1,16 +1,16 @@
+<!-- 5 種別対応アイテム作成・編集モーダル（閉鎖・仕事モード ON 時に DOM 完全アンマウント） -->
 <script lang="ts">
+  import { createItemDraft, switchItemDraftKind } from "../core/itemDraft.ts";
+  import type { ItemDraft } from "../core/itemDraft.ts";
   import {
     ITEM_KINDS,
     ITEM_KIND_LABELS,
     VISIBILITY_LEVELS,
     VISIBILITY_LABELS,
   } from "../core/types.ts";
+  import type { ItemKind } from "../core/types.ts";
   import { sanitizeHexColor } from "../core/validation.ts";
-  import {
-    createItemDraft,
-    unirkState,
-    type ItemDraft,
-  } from "../states/unirkState.svelte.ts";
+  import { unirkState } from "../states/unirkState.svelte.ts";
 
   let dialogEl: HTMLDialogElement | undefined = $state();
   let draft = $state<ItemDraft>(
@@ -45,6 +45,12 @@
     return list.includes(id)
       ? list.filter((item) => item !== id)
       : [...list, id];
+  }
+
+  function handleKindChange(event: Event): void {
+    const nextKind = (event.currentTarget as HTMLSelectElement)
+      .value as ItemKind;
+    draft = switchItemDraftKind(draft, nextKind);
   }
 
   async function handleSubmit(event: SubmitEvent): Promise<void> {
@@ -117,8 +123,9 @@
           <div class="field label suffix border">
             <select
               id="editor-kind"
-              bind:value={draft.kind}
+              value={draft.kind}
               disabled={unirkState.editingItem !== null}
+              onchange={handleKindChange}
             >
               {#each ITEM_KINDS as kind (kind)}
                 <option value={kind}>{ITEM_KIND_LABELS[kind]}</option>
@@ -229,7 +236,7 @@
         <div class="grid">
           <div class="s6 m4">
             <div class="field label suffix border">
-              <select id="todo-status" bind:value={draft.todoStatus}>
+              <select id="todo-status" bind:value={draft.meta.status}>
                 <option value="todo">未着手</option>
                 <option value="doing">進行中</option>
                 <option value="done">完了</option>
@@ -240,7 +247,7 @@
           </div>
           <div class="s6 m4">
             <div class="field label suffix border">
-              <select id="todo-priority" bind:value={draft.todoPriority}>
+              <select id="todo-priority" bind:value={draft.meta.priority}>
                 <option value="high">高</option>
                 <option value="medium">中</option>
                 <option value="low">低</option>
@@ -255,7 +262,7 @@
                 id="todo-due"
                 type="date"
                 placeholder=" "
-                bind:value={draft.todoDueDate}
+                bind:value={draft.meta.dueDate}
               />
               <label for="todo-due">期限日</label>
             </div>
@@ -267,7 +274,7 @@
                 type="number"
                 min="0"
                 placeholder=" "
-                bind:value={draft.todoEstimateMinutes}
+                bind:value={draft.meta.estimateMinutes}
               />
               <label for="todo-estimate">見積時間（分）</label>
             </div>
@@ -283,7 +290,7 @@
                 min="0"
                 step="any"
                 placeholder=" "
-                bind:value={draft.shoppingQuantity}
+                bind:value={draft.meta.quantity}
               />
               <label for="shop-qty">数量</label>
             </div>
@@ -294,7 +301,7 @@
                 id="shop-unit"
                 type="text"
                 placeholder=" "
-                bind:value={draft.shoppingUnit}
+                bind:value={draft.meta.unit}
               />
               <label for="shop-unit">単位（個・g 等）</label>
             </div>
@@ -306,7 +313,7 @@
                 type="number"
                 min="0"
                 placeholder=" "
-                bind:value={draft.shoppingEstimatedPriceYen}
+                bind:value={draft.meta.estimatedPriceYen}
               />
               <label for="shop-price">予想価格（円）</label>
             </div>
@@ -317,14 +324,14 @@
                 id="shop-store"
                 type="text"
                 placeholder=" "
-                bind:value={draft.shoppingStoreName}
+                bind:value={draft.meta.storeName}
               />
               <label for="shop-store">購入予定店</label>
             </div>
           </div>
           <div class="s12">
             <label class="checkbox">
-              <input type="checkbox" bind:checked={draft.shoppingPurchased} />
+              <input type="checkbox" bind:checked={draft.meta.purchased} />
               <span>購入済み</span>
             </label>
           </div>
@@ -340,14 +347,14 @@
                 max="1000000000000"
                 required
                 placeholder=" "
-                bind:value={draft.subAmountYen}
+                bind:value={draft.meta.amountYen}
               />
               <label for="sub-amount">請求金額（円）</label>
             </div>
           </div>
           <div class="s6 m4">
             <div class="field label suffix border">
-              <select id="sub-cycle" bind:value={draft.subBillingCycle}>
+              <select id="sub-cycle" bind:value={draft.meta.billingCycle}>
                 <option value="monthly">月額</option>
                 <option value="yearly">年額</option>
                 <option value="weekly">週額</option>
@@ -362,7 +369,7 @@
                 id="sub-next-date"
                 type="date"
                 placeholder=" "
-                bind:value={draft.subNextBillingDate}
+                bind:value={draft.meta.nextBillingDate}
               />
               <label for="sub-next-date">次回請求日</label>
             </div>
@@ -373,7 +380,7 @@
                 id="sub-payment"
                 type="text"
                 placeholder=" "
-                bind:value={draft.subPaymentMethod}
+                bind:value={draft.meta.paymentMethod}
               />
               <label for="sub-payment">支払方法</label>
             </div>
@@ -384,14 +391,14 @@
                 id="sub-cancel-url"
                 type="url"
                 placeholder=" "
-                bind:value={draft.subCancelUrl}
+                bind:value={draft.meta.cancelUrl}
               />
               <label for="sub-cancel-url">管理・解約 URL（https://...）</label>
             </div>
           </div>
           <div class="s12">
             <label class="checkbox">
-              <input type="checkbox" bind:checked={draft.subActive} />
+              <input type="checkbox" bind:checked={draft.meta.active} />
               <span>現在契約中（集計対象）</span>
             </label>
           </div>
@@ -404,7 +411,7 @@
                 id="place-area"
                 type="text"
                 placeholder=" "
-                bind:value={draft.placeArea}
+                bind:value={draft.meta.area}
               />
               <label for="place-area">エリア</label>
             </div>
@@ -418,7 +425,7 @@
                 max="5"
                 step="0.5"
                 placeholder=" "
-                bind:value={draft.placeRating}
+                bind:value={draft.meta.rating}
               />
               <label for="place-rating">期待度・評価 (0〜5)</label>
             </div>
@@ -429,7 +436,7 @@
                 id="place-budget"
                 type="text"
                 placeholder=" "
-                bind:value={draft.placeBudgetNote}
+                bind:value={draft.meta.budgetNote}
               />
               <label for="place-budget">予算メモ</label>
             </div>
@@ -440,14 +447,14 @@
                 id="place-url"
                 type="text"
                 placeholder=" "
-                bind:value={draft.placeAddressOrUrl}
+                bind:value={draft.meta.addressOrUrl}
               />
               <label for="place-url">住所または地図・Web URL</label>
             </div>
           </div>
           <div class="s12">
             <label class="checkbox">
-              <input type="checkbox" bind:checked={draft.placeVisited} />
+              <input type="checkbox" bind:checked={draft.meta.visited} />
               <span>訪問済み</span>
             </label>
           </div>
@@ -460,14 +467,14 @@
                 id="idea-category"
                 type="text"
                 placeholder=" "
-                bind:value={draft.ideaCategory}
+                bind:value={draft.meta.category}
               />
               <label for="idea-category">カテゴリ</label>
             </div>
           </div>
           <div class="s12 m6">
             <div class="field label suffix border">
-              <select id="idea-status" bind:value={draft.ideaStatus}>
+              <select id="idea-status" bind:value={draft.meta.status}>
                 <option value="seed">種（メモ段階）</option>
                 <option value="drafting">下書き・具体化中</option>
                 <option value="archived">保管済み</option>
