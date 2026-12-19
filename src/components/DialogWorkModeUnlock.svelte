@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isWebAuthnAvailable } from "../core/passkeySummaryReceiver.ts";
+  import { isWebAuthnAvailable } from "../core/workModePasskey.ts";
   import { unirkState } from "../states/unirkState.svelte.ts";
 
   let dialogEl: HTMLDialogElement | undefined = $state();

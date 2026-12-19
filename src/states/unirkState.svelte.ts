@@ -18,15 +18,11 @@ import {
 import {
   isWebAuthnAvailable,
   loadSavedPasskeyMeta,
-  MK_SUMMARY_ENVELOPE_STORAGE_KEY,
-  MoneyKeeperSummarySession,
   registerAnkredPasskey,
   resolvePasskeyRpId,
   verifyAnkredPasskeyAssertion,
-  type AnkredEncryptedSummaryEnvelopeV1,
   type AnkredPasskeyMeta,
-  type MoneyKeeperSummaryPayloadV1,
-} from "../core/passkeySummaryReceiver.ts";
+} from "../core/workModePasskey.ts";
 import {
   buildDashboardSummary,
   detachContextFromItemSafely,
@@ -457,7 +453,7 @@ function buildItemFromDraft(
 }
 
 /**
- * UNIRK のアプリケーション全体状態（仕事モード Privacy Filter・解除保護・E2EE 受信を統合）
+ * UNIRK のアプリケーション全体状態（仕事モード Privacy Filter・解除保護を統合）
  */
 export class UnirkState {
   // 初期描画より前に localStorage から同期判定し、リロード時の私物チラつきをゼロにする
@@ -491,16 +487,6 @@ export class UnirkState {
   unlockBusy = $state(false);
   pinLockout = $state<WorkModePinLockoutState>(createInitialPinLockoutState());
   private pinLockoutNowMs = $state<number>(Date.now());
-
-  /** MoneyKeeper E2EE サマリー受信状態（復号済み平文はメモリのみ・絶対永続化禁止） */
-  private readonly summarySession = new MoneyKeeperSummarySession();
-  moneyKeeperEnvelope = $state<AnkredEncryptedSummaryEnvelopeV1 | null>(
-    this.summarySession.getEnvelope(),
-  );
-  moneyKeeperSummary = $state<MoneyKeeperSummaryPayloadV1 | null>(null);
-  moneyKeeperPassphraseInput = $state("");
-  moneyKeeperError = $state<string | null>(null);
-  moneyKeeperDecrypting = $state(false);
 
   /** 登録済み ank.red パスキー公開メタ情報 */
   registeredPasskey = $state<AnkredPasskeyMeta | null>(loadSavedPasskeyMeta());
@@ -723,16 +709,11 @@ export class UnirkState {
   }
 
   /**
-   * 仕事モード ON 時に検索語・バックアップ生 JSON・復号済み E2EE サマリー・エディタ等を即座にゼロクリアする
+   * 仕事モード ON 時に検索語・バックアップ生 JSON・エディタ等を即座にゼロクリアする
    */
   private wipeSensitiveUiAndMemoryBuffers(): void {
     this.searchQuery = "";
     this.backupJsonText = "";
-
-    this.summarySession.handleWorkModeChange(true);
-    this.moneyKeeperSummary = null;
-    this.moneyKeeperPassphraseInput = "";
-    this.moneyKeeperError = null;
 
     this.editorOpen = false;
     this.editingItem = null;
@@ -769,8 +750,6 @@ export class UnirkState {
 
     if (enabled) {
       this.wipeSensitiveUiAndMemoryBuffers();
-    } else {
-      this.summarySession.handleWorkModeChange(false);
     }
 
     this.notifyStatus(
@@ -977,7 +956,7 @@ export class UnirkState {
   /**
    * 別タブの `localStorage` 変更イベントを即時同期する
    *
-   * 他タブで仕事モードが ON になった場合、本タブでも即座に秘匿化・復号サマリー破棄を行う。
+   * 他タブで仕事モードが ON になった場合、本タブでも即座に秘匿化を行う。
    */
   handleStorageEvent(event: StorageEvent): void {
     if (event.key === WORK_MODE_STORAGE_KEY) {
@@ -986,18 +965,7 @@ export class UnirkState {
       this.settings = { ...this.settings, workModeEnabled: nextEnabled };
       if (nextEnabled) {
         this.wipeSensitiveUiAndMemoryBuffers();
-      } else {
-        this.summarySession.handleWorkModeChange(false);
       }
-      return;
-    }
-
-    if (event.key === MK_SUMMARY_ENVELOPE_STORAGE_KEY) {
-      this.moneyKeeperEnvelope =
-        this.summarySession.reloadEnvelopeFromStorage();
-      this.moneyKeeperSummary = null;
-      this.moneyKeeperPassphraseInput = "";
-      this.moneyKeeperError = null;
     }
   }
 
@@ -1687,108 +1655,6 @@ export class UnirkState {
       this.notifyStatus("パスキーによる仕事モード解除保護を解除しました");
     }
     return ok;
-  }
-
-  // ===========================================================================
-  // MoneyKeeper E2EE サマリー受信ブリッジ操作
-  // ===========================================================================
-
-  /** `.mk-summary.json` 暗号化封筒を取り込み検証する（暗号化封筒のみ保存・平文非永続） */
-  importMoneyKeeperEnvelope(rawJson: string): boolean {
-    if (this.workModeEnabled) {
-      this.moneyKeeperError =
-        "仕事モード ON 中は MoneyKeeper サマリーを取り込めません。";
-      return false;
-    }
-    this.moneyKeeperError = null;
-    try {
-      const envelope = this.summarySession.importEnvelope(rawJson);
-      this.moneyKeeperEnvelope = envelope;
-      this.moneyKeeperSummary = null;
-      this.moneyKeeperPassphraseInput = "";
-      this.notifyStatus(
-        "MoneyKeeper 暗号化サマリー封筒を取り込みました（復号して内容を確認できます）",
-      );
-      return true;
-    } catch (err) {
-      this.moneyKeeperError = `封筒の取り込みに失敗しました: ${formatErrorMessage(err)}`;
-      return false;
-    }
-  }
-
-  /** リカバリパスフレーズで MoneyKeeper サマリー封筒を復号する */
-  async decryptMoneyKeeperWithPassphrase(passphrase: string): Promise<boolean> {
-    if (this.workModeEnabled || this.moneyKeeperDecrypting) {
-      return false;
-    }
-    this.moneyKeeperDecrypting = true;
-    this.moneyKeeperError = null;
-    try {
-      const payload =
-        await this.summarySession.unlockWithPassphrase(passphrase);
-      if (this.workModeEnabled) {
-        // 復号待機中に仕事モードが ON になった場合は即座に破棄する
-        this.summarySession.handleWorkModeChange(true);
-        this.moneyKeeperSummary = null;
-        this.moneyKeeperPassphraseInput = "";
-        return false;
-      }
-      this.moneyKeeperSummary = payload;
-      this.moneyKeeperPassphraseInput = "";
-      return true;
-    } catch {
-      this.moneyKeeperError =
-        "復号に失敗しました。リカバリパスフレーズまたは封筒データをご確認ください。";
-      return false;
-    } finally {
-      this.moneyKeeperDecrypting = false;
-    }
-  }
-
-  /** `ank.red` パスキー（WebAuthn PRF）で MoneyKeeper サマリー封筒を復号する */
-  async decryptMoneyKeeperWithPasskey(): Promise<boolean> {
-    if (this.workModeEnabled || this.moneyKeeperDecrypting) {
-      return false;
-    }
-    this.moneyKeeperDecrypting = true;
-    this.moneyKeeperError = null;
-    try {
-      const payload = await this.summarySession.unlockWithWebAuthnPasskey();
-      if (this.workModeEnabled) {
-        this.summarySession.handleWorkModeChange(true);
-        this.moneyKeeperSummary = null;
-        return false;
-      }
-      this.moneyKeeperSummary = payload;
-      this.moneyKeeperPassphraseInput = "";
-      return true;
-    } catch (err) {
-      this.moneyKeeperError = formatErrorMessage(err);
-      return false;
-    } finally {
-      this.moneyKeeperDecrypting = false;
-    }
-  }
-
-  /** 復号済み MoneyKeeper サマリーをメモリから即時破棄して再ロックする */
-  lockMoneyKeeperSummary(): void {
-    this.summarySession.lock();
-    this.moneyKeeperSummary = null;
-    this.moneyKeeperPassphraseInput = "";
-    this.moneyKeeperError = null;
-  }
-
-  /** 保存済み MoneyKeeper 暗号化封筒と復号キャッシュをすべて削除する */
-  removeMoneyKeeperEnvelope(): void {
-    if (this.workModeEnabled) {
-      return;
-    }
-    this.summarySession.clearEnvelope();
-    this.moneyKeeperEnvelope = null;
-    this.moneyKeeperSummary = null;
-    this.moneyKeeperPassphraseInput = "";
-    this.moneyKeeperError = null;
-    this.notifyStatus("MoneyKeeper サマリー封筒を削除しました");
   }
 
   // ===========================================================================

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isWebAuthnAvailable } from "../core/passkeySummaryReceiver.ts";
+  import { isWebAuthnAvailable } from "../core/workModePasskey.ts";
   import { formatLocalDateIso } from "../core/privacyFilter.ts";
   import {
     THEME_COLOR_PRESETS,
@@ -152,7 +152,7 @@
         <h6 class="small bold">仕事モード（Work-mode Privacy Filter）</h6>
         <p class="small-text">
           ON
-          にすると非「仕事」アイテム・非「仕事」タグ・非「仕事安全」コンテキスト・連携サマリーが一覧・検索・集計・通知から即座に除外されます（<kbd
+          にすると非「仕事」アイテム・非「仕事」タグ・非「仕事安全」コンテキストが一覧・検索・集計・通知から即座に除外されます（<kbd
             >Alt+W</kbd
           >）。
         </p>
