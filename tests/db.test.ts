@@ -9,8 +9,8 @@ import {
   loadWorkModePinLockout,
   saveWorkModePinLockout,
   seedDemoDatasetToDb,
-  type UnirkDatabase,
 } from "../src/core/db.ts";
+import type { UnirkDatabase } from "../src/core/db.ts";
 import { createDemoDataset, DEFAULT_SETTINGS } from "../src/core/seedData.ts";
 import type {
   UnirkContext,

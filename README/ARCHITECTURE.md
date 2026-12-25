@@ -5,26 +5,26 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **17**
-- 総行数: **5,887** 行
+- 総行数: **5,952** 行
 - 800 行超ファイル数: **0**
 - doc 未記載の公開要素数: **0**
 
 | レイヤー     | ファイル                             | 行数 | 要約                                                                                   |
 | :----------- | :----------------------------------- | ---: | :------------------------------------------------------------------------------------- |
 | `src`        | `src/app.d.ts`                       |    5 | —                                                                                      |
-| `src/core`   | `src/core/backup.ts`                 |  558 | JSON バックアップのシリアライズおよび厳格バリデーション付きパーサー                    |
+| `src/core`   | `src/core/backup.ts`                 |  560 | JSON バックアップのシリアライズおよび厳格バリデーション付きパーサー                    |
 | `src/core`   | `src/core/db.ts`                     |  427 | IndexedDB（Dexie `"unirk-db"` v2）定義とトランザクション永続化操作                     |
 | `src/core`   | `src/core/itemDisplay.ts`            |  155 | アイテム一覧表示用のステータス判定・ラベル・メタバッジ生成ヘルパー                     |
-| `src/core`   | `src/core/itemDraft.ts`              |  505 | 判別可能なアイテム入力ドラフト型および変換・検証ロジック                               |
-| `src/core`   | `src/core/privacyFilter.ts`          |  568 | 仕事モード同期判定・フェイルクローズデータフィルタ・検索・ダッシュボード集計純粋関数群 |
-| `src/core`   | `src/core/seedData.ts`               |  253 | 初期プリセットコンテキスト・デフォルト設定・デモサンプルデータ生成                     |
+| `src/core`   | `src/core/itemDraft.ts`              |  542 | 判別可能なアイテム入力ドラフト型および変換・検証ロジック                               |
+| `src/core`   | `src/core/privacyFilter.ts`          |  571 | 仕事モード同期判定・フェイルクローズデータフィルタ・検索・ダッシュボード集計純粋関数群 |
+| `src/core`   | `src/core/seedData.ts`               |  273 | 初期プリセットコンテキスト・デフォルト設定・デモサンプルデータ生成                     |
 | `src/core`   | `src/core/subscriptionCalc.ts`       |  213 | サブスクリプションの月額／年額換算・合計金額算出・請求日計算純粋関数群                 |
 | `src/core`   | `src/core/types.ts`                  |  267 | UNIRK 統一アイテム・タグ・コンテキスト・設定・バックアップの共通型定義                 |
 | `src/core`   | `src/core/validation.ts`             |  210 | UNIRK 入力・境界バリデーションおよびサニタイズ純粋関数群                               |
 | `src/core`   | `src/core/workModeLock.ts`           |  529 | 仕事モード解除保護（任意 PIN / 登録済み ank.red パスキー）純粋暗号・検証モジュール     |
 | `src/core`   | `src/core/workModePasskey.ts`        |  243 | 仕事モード解除保護用の単体 WebAuthn パスキー登録・認証ヘルパー                         |
 | `src`        | `src/main.ts`                        |   14 | UNIRK PWA エントリポイント（BeerCSS / Service Worker / Svelte マウント）               |
-| `src/states` | `src/states/itemsState.svelte.ts`    |  648 | アイテム・タグ・コンテキストの状態管理・検索絞込・エディタ開閉スライス                 |
+| `src/states` | `src/states/itemsState.svelte.ts`    |  651 | アイテム・タグ・コンテキストの状態管理・検索絞込・エディタ開閉スライス                 |
 | `src/states` | `src/states/unirkState.svelte.ts`    |  661 | UNIRK アプリ全体状態ファサード（ドメインスライス統合・初期化・テーマ・バックアップ）   |
 | `src/states` | `src/states/workModeState.svelte.ts` |  548 | 仕事モード切替・解除保護（PIN / 単体パスキー）・ロックアウト状態のリアクティブ管理     |
 | `root`       | `vite.config.ts`                     |   83 | —                                                                                      |
@@ -102,58 +102,62 @@ flowchart LR
 
 ## 3. 公開型・Discriminated Union・Rust 型カタログ
 
-| 種別        | 型名                       | ファイル                             | 説明                                                                      |
-| :---------- | :------------------------- | :----------------------------------- | :------------------------------------------------------------------------ |
-| `type`      | `BackupParseResult`        | `src/core/backup.ts`                 | バックアップ検証結果                                                      |
-| `type`      | `UnirkDatabase`            | `src/core/db.ts`                     | UNIRK の IndexedDB インスタンス型                                         |
-| `interface` | `LoadedUnirkStore`         | `src/core/db.ts`                     | DB から読み込んだ初期データセット                                         |
-| `interface` | `TodoMetaDraft`            | `src/core/itemDraft.ts`              | ToDo 入力用メタドラフト                                                   |
-| `interface` | `ShoppingMetaDraft`        | `src/core/itemDraft.ts`              | 買い物入力用メタドラフト                                                  |
-| `interface` | `SubscriptionMetaDraft`    | `src/core/itemDraft.ts`              | サブスクリプション入力用メタドラフト                                      |
-| `interface` | `PlaceMetaDraft`           | `src/core/itemDraft.ts`              | 行きたい場所入力用メタドラフト                                            |
-| `interface` | `IdeaMetaDraft`            | `src/core/itemDraft.ts`              | アイデア入力用メタドラフト                                                |
-| `interface` | `ItemMetaDraftMap`         | `src/core/itemDraft.ts`              | 種別ごとのメタドラフト対応表                                              |
-| `interface` | `ItemDraftBase`            | `src/core/itemDraft.ts`              | 統一アイテム入力ドラフトの共通フィールド                                  |
-| `type`      | `ItemDraft`                | `src/core/itemDraft.ts`              | 種別とメタドラフトが厳密に紐づいた判別共用体                              |
-| `type`      | `StorageReader`            | `src/core/privacyFilter.ts`          | Storage 読取に必要な最小インターフェース                                  |
-| `type`      | `StorageWriter`            | `src/core/privacyFilter.ts`          | Storage 書込に必要な最小インターフェース                                  |
-| `interface` | `ItemSearchOptions`        | `src/core/privacyFilter.ts`          | アイテム検索条件                                                          |
-| `type`      | `ItemKind`                 | `src/core/types.ts`                  | UNIRK で管理する統一アイテム種別                                          |
-| `type`      | `VisibilityLevel`          | `src/core/types.ts`                  | プライバシー公開範囲（仕事モードフィルタリング基準）                      |
-| `type`      | `ThemeMode`                | `src/core/types.ts`                  | アプリテーマモード                                                        |
-| `type`      | `TodoStatus`               | `src/core/types.ts`                  | ToDo の進捗ステータス                                                     |
-| `type`      | `TodoPriority`             | `src/core/types.ts`                  | ToDo の優先度                                                             |
-| `type`      | `BillingCycle`             | `src/core/types.ts`                  | サブスクリプションの課金サイクル                                          |
-| `type`      | `IdeaStatus`               | `src/core/types.ts`                  | アイデアの育成ステータス                                                  |
-| `interface` | `TodoMeta`                 | `src/core/types.ts`                  | ToDo 種別固有メタデータ                                                   |
-| `interface` | `ShoppingMeta`             | `src/core/types.ts`                  | 買い物種別固有メタデータ                                                  |
-| `interface` | `SubscriptionMeta`         | `src/core/types.ts`                  | サブスクリプション種別固有メタデータ                                      |
-| `interface` | `PlaceMeta`                | `src/core/types.ts`                  | 行きたい場所種別固有メタデータ                                            |
-| `interface` | `IdeaMeta`                 | `src/core/types.ts`                  | アイデア種別固有メタデータ                                                |
-| `interface` | `UnirkItemBase`            | `src/core/types.ts`                  | 統一アイテムの共通フィールド                                              |
-| `interface` | `TodoItem`                 | `src/core/types.ts`                  | ToDo アイテム                                                             |
-| `interface` | `ShoppingItem`             | `src/core/types.ts`                  | 買い物アイテム                                                            |
-| `interface` | `SubscriptionItem`         | `src/core/types.ts`                  | サブスクリプションアイテム                                                |
-| `interface` | `PlaceItem`                | `src/core/types.ts`                  | 行きたい場所アイテム                                                      |
-| `interface` | `IdeaItem`                 | `src/core/types.ts`                  | アイデアアイテム                                                          |
-| `type`      | `UnirkItem`                | `src/core/types.ts`                  | UNIRK 統一アイテム（判別可能な共用体）                                    |
-| `interface` | `UnirkTag`                 | `src/core/types.ts`                  | タグ定義                                                                  |
-| `interface` | `UnirkContext`             | `src/core/types.ts`                  | コンテキスト（生活領域・シーン）定義                                      |
-| `interface` | `WorkModeUnlockProtection` | `src/core/types.ts`                  | 仕事モード解除時の保護設定（PIN ハッシュおよび／または ank.red パスキー） |
-| `interface` | `WorkModePinLockoutState`  | `src/core/types.ts`                  | 仕事モード解除 PIN の連続失敗ロックアウト状態（IndexedDB 永続化対象）     |
-| `interface` | `UnirkSettings`            | `src/core/types.ts`                  | アプリ全体設定                                                            |
-| `interface` | `UnirkBackupPayload`       | `src/core/types.ts`                  | JSON バックアップフォーマット                                             |
-| `interface` | `DueAlertItem`             | `src/core/types.ts`                  | 期限通知アイテム                                                          |
-| `interface` | `SubscriptionTotals`       | `src/core/types.ts`                  | サブスクリプション集計結果                                                |
-| `interface` | `DashboardSummary`         | `src/core/types.ts`                  | ダッシュボード集計サマリー                                                |
-| `interface` | `WorkModePinRecord`        | `src/core/workModeLock.ts`           | 永続化用の PIN ハッシュレコード                                           |
-| `interface` | `WorkModePinFailureResult` | `src/core/workModeLock.ts`           | 失敗記録結果                                                              |
-| `interface` | `AnkredPasskeyMeta`        | `src/core/workModePasskey.ts`        | ブラウザへ保持するパスキー公開メタ情報（秘密鍵は一切含まない）            |
-| `interface` | `PasskeyStorageLike`       | `src/core/workModePasskey.ts`        | ストレージ読書き最小インターフェース                                      |
-| `interface` | `WebAuthnGetApi`           | `src/core/workModePasskey.ts`        | WebAuthn 認証要求の最小インターフェース（テスト差し替え可能）             |
-| `interface` | `ItemsStateHost`           | `src/states/itemsState.svelte.ts`    | アイテムスライスが親ストアへ委譲するコールバック契約                      |
-| `type`      | `AppView`                  | `src/states/unirkState.svelte.ts`    | 画面ルート識別子                                                          |
-| `interface` | `WorkModeHost`             | `src/states/workModeState.svelte.ts` | 仕事モードスライスが親ストアへ委譲するコールバック契約                    |
+| 種別        | 型名                       | ファイル                             | 説明                                                                               |
+| :---------- | :------------------------- | :----------------------------------- | :--------------------------------------------------------------------------------- |
+| `type`      | `BackupParseResult`        | `src/core/backup.ts`                 | バックアップ検証結果                                                               |
+| `type`      | `UnirkDatabase`            | `src/core/db.ts`                     | UNIRK の IndexedDB インスタンス型                                                  |
+| `interface` | `LoadedUnirkStore`         | `src/core/db.ts`                     | DB から読み込んだ初期データセット                                                  |
+| `interface` | `TodoMetaDraft`            | `src/core/itemDraft.ts`              | ToDo 入力用メタドラフト                                                            |
+| `interface` | `ShoppingMetaDraft`        | `src/core/itemDraft.ts`              | 買い物入力用メタドラフト                                                           |
+| `interface` | `SubscriptionMetaDraft`    | `src/core/itemDraft.ts`              | サブスクリプション入力用メタドラフト                                               |
+| `interface` | `PlaceMetaDraft`           | `src/core/itemDraft.ts`              | 行きたい場所入力用メタドラフト                                                     |
+| `interface` | `IdeaMetaDraft`            | `src/core/itemDraft.ts`              | アイデア入力用メタドラフト                                                         |
+| `interface` | `ItemMetaDraftMap`         | `src/core/itemDraft.ts`              | 種別ごとのメタドラフト対応表                                                       |
+| `interface` | `ItemDraftBase`            | `src/core/itemDraft.ts`              | 統一アイテム入力ドラフトの共通フィールド                                           |
+| `type`      | `ItemDraft`                | `src/core/itemDraft.ts`              | 種別とメタドラフトが厳密に紐づいた判別共用体                                       |
+| `interface` | `BuildItemContext`         | `src/core/itemDraft.ts`              | アイテム下書き変換時のコンテキスト                                                 |
+| `type`      | `StorageReader`            | `src/core/privacyFilter.ts`          | Storage 読取に必要な最小インターフェース                                           |
+| `type`      | `StorageWriter`            | `src/core/privacyFilter.ts`          | Storage 書込に必要な最小インターフェース                                           |
+| `interface` | `ItemSearchOptions`        | `src/core/privacyFilter.ts`          | アイテム検索条件                                                                   |
+| `interface` | `VisibilityScope`          | `src/core/privacyFilter.ts`          | 仕事モードフィルタ適用に必要なスコープ情報                                         |
+| `type`      | `ItemKind`                 | `src/core/types.ts`                  | UNIRK で管理する統一アイテム種別                                                   |
+| `type`      | `VisibilityLevel`          | `src/core/types.ts`                  | プライバシー公開範囲（仕事モードフィルタリング基準）                               |
+| `type`      | `ThemeMode`                | `src/core/types.ts`                  | アプリテーマモード                                                                 |
+| `type`      | `TodoStatus`               | `src/core/types.ts`                  | ToDo の進捗ステータス                                                              |
+| `type`      | `TodoPriority`             | `src/core/types.ts`                  | ToDo の優先度                                                                      |
+| `type`      | `BillingCycle`             | `src/core/types.ts`                  | サブスクリプションの課金サイクル                                                   |
+| `type`      | `IdeaStatus`               | `src/core/types.ts`                  | アイデアの育成ステータス                                                           |
+| `interface` | `TodoMeta`                 | `src/core/types.ts`                  | ToDo 種別固有メタデータ                                                            |
+| `interface` | `ShoppingMeta`             | `src/core/types.ts`                  | 買い物種別固有メタデータ                                                           |
+| `interface` | `SubscriptionMeta`         | `src/core/types.ts`                  | サブスクリプション種別固有メタデータ                                               |
+| `interface` | `PlaceMeta`                | `src/core/types.ts`                  | 行きたい場所種別固有メタデータ                                                     |
+| `interface` | `IdeaMeta`                 | `src/core/types.ts`                  | アイデア種別固有メタデータ                                                         |
+| `interface` | `UnirkItemBase`            | `src/core/types.ts`                  | 統一アイテムの共通フィールド                                                       |
+| `interface` | `TodoItem`                 | `src/core/types.ts`                  | ToDo アイテム                                                                      |
+| `interface` | `ShoppingItem`             | `src/core/types.ts`                  | 買い物アイテム                                                                     |
+| `interface` | `SubscriptionItem`         | `src/core/types.ts`                  | サブスクリプションアイテム                                                         |
+| `interface` | `PlaceItem`                | `src/core/types.ts`                  | 行きたい場所アイテム                                                               |
+| `interface` | `IdeaItem`                 | `src/core/types.ts`                  | アイデアアイテム                                                                   |
+| `type`      | `UnirkItem`                | `src/core/types.ts`                  | UNIRK 統一アイテム（判別可能な共用体）                                             |
+| `interface` | `UnirkTag`                 | `src/core/types.ts`                  | タグ定義                                                                           |
+| `interface` | `UnirkContext`             | `src/core/types.ts`                  | コンテキスト（生活領域・シーン）定義                                               |
+| `interface` | `WorkModeUnlockProtection` | `src/core/types.ts`                  | 仕事モード解除時の保護設定（PIN ハッシュおよび／または ank.red パスキー）          |
+| `interface` | `WorkModePinLockoutState`  | `src/core/types.ts`                  | 仕事モード解除 PIN の連続失敗ロックアウト状態（IndexedDB 永続化対象）              |
+| `interface` | `UnirkSettings`            | `src/core/types.ts`                  | アプリ全体設定                                                                     |
+| `interface` | `UnirkBackupPayload`       | `src/core/types.ts`                  | JSON バックアップフォーマット                                                      |
+| `interface` | `DueAlertItem`             | `src/core/types.ts`                  | 期限通知アイテム                                                                   |
+| `interface` | `SubscriptionTotals`       | `src/core/types.ts`                  | サブスクリプション集計結果                                                         |
+| `interface` | `DashboardSummary`         | `src/core/types.ts`                  | ダッシュボード集計サマリー                                                         |
+| `interface` | `WorkModePinRecord`        | `src/core/workModeLock.ts`           | 永続化用の PIN ハッシュレコード                                                    |
+| `interface` | `WorkModePinFailureResult` | `src/core/workModeLock.ts`           | 失敗記録結果                                                                       |
+| `interface` | `AnkredPasskeyMeta`        | `src/core/workModePasskey.ts`        | ブラウザへ保持するパスキー公開メタ情報（秘密鍵は一切含まない）                     |
+| `interface` | `PasskeyStorageLike`       | `src/core/workModePasskey.ts`        | ストレージ読書き最小インターフェース                                               |
+| `interface` | `WebAuthnGetApi`           | `src/core/workModePasskey.ts`        | WebAuthn 認証要求の最小インターフェース（テスト差し替え可能）                      |
+| `interface` | `ItemsStateHost`           | `src/states/itemsState.svelte.ts`    | アイテムスライスが親ストアへ委譲するコールバック契約                               |
+| `class`     | `ItemsState`               | `src/states/itemsState.svelte.ts`    | アイテム・タグ・コンテキストの CRUD とフィルタ済みリアクティブ値を提供するスライス |
+| `type`      | `AppView`                  | `src/states/unirkState.svelte.ts`    | 画面ルート識別子                                                                   |
+| `interface` | `WorkModeHost`             | `src/states/workModeState.svelte.ts` | 仕事モードスライスが親ストアへ委譲するコールバック契約                             |
+| `class`     | `WorkModeState`            | `src/states/workModeState.svelte.ts` | 仕事モード保護・解除認証を管理するドメインスライス                                 |
 
 ## 4. 公開関数・Tauri コマンド仕様一覧
 
@@ -182,7 +186,7 @@ flowchart LR
 | `function` | `export function getItemMetaBadges( item: UnirkItem, referenceDateIso: string = formatLocalDateIso(), ): string[]`                                                             | `src/core/itemDisplay.ts`      | 種別固有メタデータの簡潔な要約行リストを生成する                                                           |
 | `function` | `export function createItemDraft( source: UnirkItem \| null, defaultKind: ItemKind, workModeEnabled: boolean, defaultContextId: string \| null,`                               | `src/core/itemDraft.ts`        | 新規または編集用の判別型 ItemDraft を生成する                                                              |
 | `function` | `export function switchItemDraftKind( draft: ItemDraft, nextKind: ItemKind, ): ItemDraft`                                                                                      | `src/core/itemDraft.ts`        | 共通フィールドを維持したままドラフトの種別とメタドラフトを切り替える                                       |
-| `function` | `export function buildItemFromDraft( draft: ItemDraft, existing: UnirkItem \| null, nowIso: string, workModeEnabled: boolean,`                                                 | `src/core/itemDraft.ts`        | 判別型 ItemDraft を検証し、永続化可能な UnirkItem へ変換する                                               |
+| `function` | `export function buildItemFromDraft( draft: ItemDraft, context: BuildItemContext, ): BuildItemResult`                                                                          | `src/core/itemDraft.ts`        | 判別型 ItemDraft を検証し、永続化可能な UnirkItem へ変換する                                               |
 | `function` | `export function readWorkModeCache(storage?: StorageReader \| null): boolean`                                                                                                  | `src/core/privacyFilter.ts`    | localStorage にキャッシュされた仕事モード状態を同期読み出しする                                            |
 | `function` | `export function hasWorkModeCache(storage?: StorageReader \| null): boolean`                                                                                                   | `src/core/privacyFilter.ts`    | localStorage にキャッシュされた仕事モード状態が明示的に保存済みか判定する                                  |
 | `function` | `export function writeWorkModeCache( enabled: boolean, storage?: StorageWriter \| null, ): void`                                                                               | `src/core/privacyFilter.ts`    | 仕事モード状態を localStorage（`"1"` / `"0"`）へ同期書き出しする                                           |
@@ -194,10 +198,10 @@ flowchart LR
 | `function` | `export function selectDemoContextsToInsert( existingContexts: readonly UnirkContext[], demoContexts: readonly UnirkContext[], ): UnirkContext[]`                              | `src/core/privacyFilter.ts`    | デモデータ投入時に既存の `isWorkSafe` 設定を上書きせず、未存在コンテキストのみ補完対象として抽出する       |
 | `function` | `export function selectDemoTagsToInsert( existingTags: readonly UnirkTag[], demoTags: readonly UnirkTag[], ): UnirkTag[]`                                                      | `src/core/privacyFilter.ts`    | デモデータ投入時に既存タグの `visibility` 設定を上書きせず、未存在タグのみ補完対象として抽出する           |
 | `function` | `export function selectDemoItemsToInsert( existingItems: readonly UnirkItem[], demoItems: readonly UnirkItem[], ): UnirkItem[]`                                                | `src/core/privacyFilter.ts`    | デモデータ投入時に既存アイテムの上書きを防ぎ、未存在デモアイテムのみ補完対象として抽出する                 |
-| `function` | `export function searchVisibleItems( items: readonly UnirkItem[], tags: readonly UnirkTag[], contexts: readonly UnirkContext[], workModeEnabled: boolean,`                     | `src/core/privacyFilter.ts`    | 仕事モードフィルタを必ず通した上で、種別・タグ・コンテキスト・全文検索条件に一致するアイテムを返す         |
+| `function` | `export function searchVisibleItems( items: readonly UnirkItem[], scope: VisibilityScope, options: ItemSearchOptions =`                                                        | `src/core/privacyFilter.ts`    | 仕事モードフィルタを必ず通した上で、種別・タグ・コンテキスト・全文検索条件に一致するアイテムを返す         |
 | `function` | `export function formatLocalDateIso(date: Date = new Date()): string`                                                                                                          | `src/core/privacyFilter.ts`    | ローカル日付の `YYYY-MM-DD` 文字列を取得する                                                               |
-| `function` | `export function getDueAlertItems( items: readonly UnirkItem[], tags: readonly UnirkTag[], contexts: readonly UnirkContext[], workModeEnabled: boolean,`                       | `src/core/privacyFilter.ts`    | 仕事モードフィルタを適用した上で、期限が近い／超過している ToDo・サブスク通知一覧を抽出する                |
-| `function` | `export function buildDashboardSummary( items: readonly UnirkItem[], tags: readonly UnirkTag[], contexts: readonly UnirkContext[], workModeEnabled: boolean,`                  | `src/core/privacyFilter.ts`    | 仕事モードフィルタを通過したデータのみからダッシュボード用サマリーを構築する                               |
+| `function` | `export function getDueAlertItems( items: readonly UnirkItem[], scope: VisibilityScope, options:`                                                                              | `src/core/privacyFilter.ts`    | 仕事モードフィルタを適用した上で、期限が近い／超過している ToDo・サブスク通知一覧を抽出する                |
+| `function` | `export function buildDashboardSummary( items: readonly UnirkItem[], scope: VisibilityScope, referenceDateIso: string = formatLocalDateIso(), ): DashboardSummary`             | `src/core/privacyFilter.ts`    | 仕事モードフィルタを通過したデータのみからダッシュボード用サマリーを構築する                               |
 | `function` | `export function createDemoDataset(now: Date = new Date()):`                                                                                                                   | `src/core/seedData.ts`         | 仕事モード検証や使い勝手確認に使えるデモ用サンプルデータセットを生成する                                   |
 | `function` | `export function toMonthlyYen( amountYen: number, billingCycle: BillingCycle, ): number`                                                                                       | `src/core/subscriptionCalc.ts` | 指定された請求サイクルの金額を月額換算（円）へ変換する                                                     |
 | `function` | `export function toYearlyYen( amountYen: number, billingCycle: BillingCycle, ): number`                                                                                        | `src/core/subscriptionCalc.ts` | 指定された請求サイクルの金額を年額換算（円）へ変換する                                                     |

@@ -640,7 +640,7 @@ class UnirkState {
     const safeColor = sanitizeHexColor(this.settings.themeColor);
     const modeArg =
       this.settings.themeMode === "system" ? "auto" : this.settings.themeMode;
-    ui("mode", modeArg);
+    void ui("mode", modeArg);
     try {
       await ui("theme", safeColor);
     } catch {
