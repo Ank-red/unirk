@@ -1,5 +1,23 @@
 # 更新履歴
 
+## [1.0.0] - 2026-12-26
+
+### ✨ 追加
+
+- アプリとしてインストールしたときのウィンドウ上部タイトルバーに対応 ([`504df0e`](https://github.com/Ank-red/unirk/commit/504df0e))
+
+### 🛠️ 変更・改善
+
+- CI/リリース/配備を単一 ci.yml へ統合し release スクリプトを 1 行化 ([`8d9aec4`](https://github.com/Ank-red/unirk/commit/8d9aec4))
+
+### 🐛 修正
+
+- モバイル画面下部の切り替えボタンが画面幅を超える不具合を修正 ([`3bb731b`](https://github.com/Ank-red/unirk/commit/3bb731b))
+
+### 🗑️ 削除
+
+- 家計サマリーのパスキー連携取り込み機能を廃止 ([`a1367eb`](https://github.com/Ank-red/unirk/commit/a1367eb))
+
 ## [1.0.0-pre.1] - 2026-12-11
 
 ### 🛠️ 変更・改善
