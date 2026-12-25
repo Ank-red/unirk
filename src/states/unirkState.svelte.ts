@@ -28,7 +28,7 @@ import type {
   VisibilityLevel,
   WorkModePinLockoutState,
 } from "../core/types.ts";
-import { runViewTransition } from "../core/uiViewTransition.ts";
+import { runViewTransition } from "@ankred/toolkit-ui/svelte";
 import { isValidHexColor, sanitizeHexColor } from "../core/validation.ts";
 import { resetWorkModePinLockout } from "../core/workModeLock.ts";
 import type { AnkredPasskeyMeta } from "../core/workModePasskey.ts";
@@ -45,7 +45,7 @@ function formatErrorMessage(err: unknown): string {
 /**
  * UNIRK のアプリケーション全体状態ファサード
  */
-export class UnirkState {
+class UnirkState {
   initialized = $state(false);
   loading = $state(true);
   isSaving = $state(false);

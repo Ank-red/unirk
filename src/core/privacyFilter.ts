@@ -119,7 +119,7 @@ export function filterVisibleTags(
  * 2. 紐づくすべてのタグが存在し、かつ `visibility === "work"`
  * 3. 紐づくすべてのコンテキストが存在し、かつ `isWorkSafe === true`
  */
-export function isItemVisible(
+function isItemVisible(
   item: UnirkItem,
   tagsById: ReadonlyMap<string, UnirkTag>,
   contextsById: ReadonlyMap<string, UnirkContext>,

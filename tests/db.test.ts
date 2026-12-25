@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import { types } from "node:util";
 import {
   clearWorkModePinLockout,
@@ -24,22 +25,9 @@ import {
 } from "../src/core/workModeLock.ts";
 
 /**
- * Svelte 5 の深い $state Proxy を模して、オブジェクトと配列を再帰的に Proxy 化する
+ * Svelte 5 の深い $state Proxy モック（`@ankred/toolkit-dev/testing` へ委譲）
  */
-function wrapDeepProxy<T>(value: T): T {
-  if (value === null || typeof value !== "object") {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    const proxiedItems = value.map((entry) => wrapDeepProxy(entry));
-    return new Proxy(proxiedItems, {}) as unknown as T;
-  }
-  const copy: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    copy[key] = wrapDeepProxy(entry);
-  }
-  return new Proxy(copy, {}) as T;
-}
+const wrapDeepProxy = createProxyTrapMock;
 
 describe("IndexedDB 保存用プレーン複製 (clonePlain)", () => {
   test("深い Proxy でラップした UnirkSettings をエラーなく非 Proxy プレーンオブジェクトへ複製できる", () => {

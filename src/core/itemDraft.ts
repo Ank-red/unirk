@@ -99,7 +99,7 @@ function createId(prefix: string): string {
 }
 
 /** 種別ごとの既定メタドラフトを生成する */
-export function createDefaultMetaDraft<K extends ItemKind>(
+function createDefaultMetaDraft<K extends ItemKind>(
   kind: K,
 ): ItemMetaDraftMap[K] {
   switch (kind) {
