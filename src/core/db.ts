@@ -37,7 +37,7 @@ export type UnirkDatabase = Dexie & {
 /**
  * UNIRK の IndexedDB（Dexie `"unirk-db"` v2）を生成・定義する
  */
-export function createUnirkDatabase(name = "unirk-db"): UnirkDatabase {
+function createUnirkDatabase(name = "unirk-db"): UnirkDatabase {
   const database = new Dexie(name) as UnirkDatabase;
   database.version(1).stores({
     items:
@@ -58,7 +58,7 @@ export function createUnirkDatabase(name = "unirk-db"): UnirkDatabase {
 }
 
 /** シングルトン DB インスタンス */
-export const unirkDb = createUnirkDatabase();
+const unirkDb = createUnirkDatabase();
 
 /** DB から読み込んだ初期データセット */
 export interface LoadedUnirkStore {

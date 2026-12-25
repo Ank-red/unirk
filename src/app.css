@@ -9,6 +9,12 @@
   );
 }
 
+/* キーボード操作時のフォーカスリングを明確に表示 */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* 対応ブラウザでは画面の切り替えを View Transitions API で滑らかに表示する */
 @view-transition {
   navigation: auto;

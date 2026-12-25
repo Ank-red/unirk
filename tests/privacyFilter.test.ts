@@ -248,36 +248,33 @@ describe("仕事モード Privacy Filter 秘匿性検証", () => {
   });
 
   test("仕事モード ON 時の全文検索は私的アイテム・非workタグ名を一切ヒットさせない", () => {
-    const hitPrivateTitle = searchVisibleItems(items, tags, contexts, true, {
+    const scope = { tags, contexts, workModeEnabled: true };
+    const hitPrivateTitle = searchVisibleItems(items, scope, {
       query: "シークレット",
     });
     expect(hitPrivateTitle).toHaveLength(0);
 
-    const hitLeakedTagItem = searchVisibleItems(items, tags, contexts, true, {
+    const hitLeakedTagItem = searchVisibleItems(items, scope, {
       query: "偽装された",
     });
     expect(hitLeakedTagItem).toHaveLength(0);
 
-    const hitLeakedContextItem = searchVisibleItems(
-      items,
-      tags,
-      contexts,
-      true,
-      { query: "生活コンテキスト" },
-    );
+    const hitLeakedContextItem = searchVisibleItems(items, scope, {
+      query: "生活コンテキスト",
+    });
     expect(hitLeakedContextItem).toHaveLength(0);
 
-    const hitByPrivateTagId = searchVisibleItems(items, tags, contexts, true, {
+    const hitByPrivateTagId = searchVisibleItems(items, scope, {
       tagId: "tag-private",
     });
     expect(hitByPrivateTagId).toHaveLength(0);
 
-    const hitByLifeContextId = searchVisibleItems(items, tags, contexts, true, {
+    const hitByLifeContextId = searchVisibleItems(items, scope, {
       contextId: "ctx-life",
     });
     expect(hitByLifeContextId).toHaveLength(0);
 
-    const hitWorkItem = searchVisibleItems(items, tags, contexts, true, {
+    const hitWorkItem = searchVisibleItems(items, scope, {
       query: "レビュー",
     });
     expect(hitWorkItem.map((i) => i.id)).toEqual(["item-work-pure"]);
@@ -286,9 +283,7 @@ describe("仕事モード Privacy Filter 秘匿性検証", () => {
   test("仕事モード ON 時のダッシュボード集計・サブスク合計・期限通知から私的データが完全除外される", () => {
     const summaryOff = buildDashboardSummary(
       items,
-      tags,
-      contexts,
-      false,
+      { tags, contexts, workModeEnabled: false },
       "2026-12-07",
     );
     expect(summaryOff.subscriptionActiveCount).toBe(2);
@@ -298,13 +293,8 @@ describe("仕事モード Privacy Filter 秘匿性検証", () => {
     expect(summaryOff.shoppingPendingCount).toBe(1);
     expect(summaryOff.ideaActiveCount).toBe(1);
 
-    const summaryOn = buildDashboardSummary(
-      items,
-      tags,
-      contexts,
-      true,
-      "2026-12-07",
-    );
+    const workScope = { tags, contexts, workModeEnabled: true };
+    const summaryOn = buildDashboardSummary(items, workScope, "2026-12-07");
     expect(summaryOn.totalVisibleCount).toBe(2);
     expect(summaryOn.todoActiveCount).toBe(1);
     expect(summaryOn.todoDueTodayOrOverdueCount).toBe(1);
@@ -315,14 +305,10 @@ describe("仕事モード Privacy Filter 秘匿性検証", () => {
     expect(summaryOn.placeUnvisitedCount).toBe(0);
     expect(summaryOn.ideaActiveCount).toBe(0);
 
-    const alertsOn = getDueAlertItems(
-      items,
-      tags,
-      contexts,
-      true,
-      "2026-12-07",
-      7,
-    );
+    const alertsOn = getDueAlertItems(items, workScope, {
+      referenceDateIso: "2026-12-07",
+      withinDays: 7,
+    });
     expect(alertsOn.map((a) => a.itemId)).toEqual([
       "item-work-pure",
       "item-work-sub",
@@ -443,11 +429,8 @@ describe("仕事モード Privacy Filter 秘匿性検証", () => {
     };
     const alerts = getDueAlertItems(
       [oldSub],
-      tags,
-      contexts,
-      true,
-      "2026-12-08",
-      7,
+      { tags, contexts, workModeEnabled: true },
+      { referenceDateIso: "2026-12-08", withinDays: 7 },
     );
     expect(alerts).toHaveLength(1);
     expect(alerts[0]?.dueDate).toBe("2026-12-10");

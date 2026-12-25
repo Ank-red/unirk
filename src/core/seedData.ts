@@ -49,22 +49,8 @@ function addDaysIso(baseDate: Date, offsetDays: number): string {
   return formatLocalDateIso(next);
 }
 
-/**
- * 仕事モード検証や使い勝手確認に使えるデモ用サンプルデータセットを生成する
- */
-export function createDemoDataset(now: Date = new Date()): {
-  contexts: UnirkContext[];
-  tags: UnirkTag[];
-  items: UnirkItem[];
-} {
-  const nowIso = now.toISOString();
-  const todayIso = formatLocalDateIso(now);
-  const in3DaysIso = addDaysIso(now, 3);
-  const in5DaysIso = addDaysIso(now, 5);
-
-  const contexts: UnirkContext[] = DEFAULT_CONTEXTS.map((c) => ({ ...c }));
-
-  const tags: UnirkTag[] = [
+function buildDemoTags(): UnirkTag[] {
+  return [
     {
       id: "tag-sprint",
       name: "業務タスク",
@@ -90,8 +76,14 @@ export function createDemoDataset(now: Date = new Date()): {
       visibility: "private",
     },
   ];
+}
 
-  const items: UnirkItem[] = [
+function buildDemoWorkItems(
+  nowIso: string,
+  todayIso: string,
+  in5DaysIso: string,
+): UnirkItem[] {
+  return [
     {
       id: "demo-todo-work-1",
       kind: "todo",
@@ -109,25 +101,6 @@ export function createDemoDataset(now: Date = new Date()): {
         priority: "high",
         dueDate: todayIso,
         estimateMinutes: 45,
-      },
-    },
-    {
-      id: "demo-todo-personal-1",
-      kind: "todo",
-      title: "健康診断の予約を入れる",
-      note: "平日の午前中で候補日を確認する（私用タスク）。",
-      tags: ["tag-home"],
-      contextIds: ["ctx-life"],
-      visibility: "personal",
-      pinned: false,
-      archived: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      meta: {
-        status: "todo",
-        priority: "medium",
-        dueDate: in3DaysIso,
-        estimateMinutes: 15,
       },
     },
     {
@@ -151,26 +124,6 @@ export function createDemoDataset(now: Date = new Date()): {
       },
     },
     {
-      id: "demo-shop-private-1",
-      kind: "shopping",
-      title: "コーヒー豆（深煎り）",
-      note: "自宅の在庫が残りわずか。",
-      tags: ["tag-home"],
-      contextIds: ["ctx-life"],
-      visibility: "personal",
-      pinned: false,
-      archived: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      meta: {
-        purchased: false,
-        quantity: 200,
-        unit: "g",
-        estimatedPriceYen: 1400,
-        storeName: "近所のロースタリー",
-      },
-    },
-    {
       id: "demo-sub-work-1",
       kind: "subscription",
       title: "業務クラウドドキュメント Pro",
@@ -188,6 +141,70 @@ export function createDemoDataset(now: Date = new Date()): {
         billingCycle: "monthly",
         nextBillingDate: in5DaysIso,
         paymentMethod: "法人カード",
+      },
+    },
+    {
+      id: "demo-idea-work-1",
+      kind: "idea",
+      title: "ドキュメント検索のショートカット改善案",
+      note: "よく使うタグの組み合わせをワンクリックで呼び出す仕組み。",
+      tags: ["tag-sprint"],
+      contextIds: ["ctx-work"],
+      visibility: "work",
+      pinned: true,
+      archived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      meta: {
+        category: "業務効率化",
+        status: "drafting",
+      },
+    },
+  ];
+}
+
+function buildDemoPrivateItems(
+  nowIso: string,
+  in3DaysIso: string,
+): UnirkItem[] {
+  return [
+    {
+      id: "demo-todo-personal-1",
+      kind: "todo",
+      title: "健康診断の予約を入れる",
+      note: "平日の午前中で候補日を確認する（私用タスク）。",
+      tags: ["tag-home"],
+      contextIds: ["ctx-life"],
+      visibility: "personal",
+      pinned: false,
+      archived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      meta: {
+        status: "todo",
+        priority: "medium",
+        dueDate: in3DaysIso,
+        estimateMinutes: 15,
+      },
+    },
+    {
+      id: "demo-shop-private-1",
+      kind: "shopping",
+      title: "コーヒー豆（深煎り）",
+      note: "自宅の在庫が残りわずか。",
+      tags: ["tag-home"],
+      contextIds: ["ctx-life"],
+      visibility: "personal",
+      pinned: false,
+      archived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      meta: {
+        purchased: false,
+        quantity: 200,
+        unit: "g",
+        estimatedPriceYen: 1400,
+        storeName: "近所のロースタリー",
       },
     },
     {
@@ -229,24 +246,27 @@ export function createDemoDataset(now: Date = new Date()): {
         budgetNote: "¥1,000 前後",
       },
     },
-    {
-      id: "demo-idea-work-1",
-      kind: "idea",
-      title: "ドキュメント検索のショートカット改善案",
-      note: "よく使うタグの組み合わせをワンクリックで呼び出す仕組み。",
-      tags: ["tag-sprint"],
-      contextIds: ["ctx-work"],
-      visibility: "work",
-      pinned: true,
-      archived: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      meta: {
-        category: "業務効率化",
-        status: "drafting",
-      },
-    },
   ];
+}
 
+/**
+ * 仕事モード検証や使い勝手確認に使えるデモ用サンプルデータセットを生成する
+ */
+export function createDemoDataset(now: Date = new Date()): {
+  contexts: UnirkContext[];
+  tags: UnirkTag[];
+  items: UnirkItem[];
+} {
+  const nowIso = now.toISOString();
+  const todayIso = formatLocalDateIso(now);
+  const in3DaysIso = addDaysIso(now, 3);
+  const in5DaysIso = addDaysIso(now, 5);
+
+  const contexts: UnirkContext[] = DEFAULT_CONTEXTS.map((c) => ({ ...c }));
+  const tags = buildDemoTags();
+  const items = [
+    ...buildDemoWorkItems(nowIso, todayIso, in5DaysIso),
+    ...buildDemoPrivateItems(nowIso, in3DaysIso),
+  ];
   return { contexts, tags, items };
 }

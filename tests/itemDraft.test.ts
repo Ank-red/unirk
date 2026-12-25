@@ -46,41 +46,38 @@ describe("判別型 ItemDraft (itemDraft)", () => {
       draft.meta.cancelUrl = "javascript:alert(1)";
     }
 
-    const badUrl = buildItemFromDraft(
-      draft,
-      null,
-      "2026-12-20T00:00:00.000Z",
-      false,
-      new Set(),
-      new Set(),
-    );
+    const badUrl = buildItemFromDraft(draft, {
+      existing: null,
+      nowIso: "2026-12-20T00:00:00.000Z",
+      workModeEnabled: false,
+      allowedTagIds: new Set(),
+      allowedContextIds: new Set(),
+    });
     expect(badUrl.ok).toBe(false);
 
     if (draft.kind === "subscription") {
       draft.meta.cancelUrl = "https://example.com/cancel";
       draft.meta.nextBillingDate = "2026-02-30";
     }
-    const badDate = buildItemFromDraft(
-      draft,
-      null,
-      "2026-12-20T00:00:00.000Z",
-      false,
-      new Set(),
-      new Set(),
-    );
+    const badDate = buildItemFromDraft(draft, {
+      existing: null,
+      nowIso: "2026-12-20T00:00:00.000Z",
+      workModeEnabled: false,
+      allowedTagIds: new Set(),
+      allowedContextIds: new Set(),
+    });
     expect(badDate.ok).toBe(false);
 
     if (draft.kind === "subscription") {
       draft.meta.nextBillingDate = "2026-12-31";
     }
-    const ok = buildItemFromDraft(
-      draft,
-      null,
-      "2026-12-20T00:00:00.000Z",
-      true,
-      new Set(["allowed-tag"]),
-      new Set(),
-    );
+    const ok = buildItemFromDraft(draft, {
+      existing: null,
+      nowIso: "2026-12-20T00:00:00.000Z",
+      workModeEnabled: true,
+      allowedTagIds: new Set(["allowed-tag"]),
+      allowedContextIds: new Set(),
+    });
     expect(ok.ok).toBe(true);
     if (ok.ok && ok.item.kind === "subscription") {
       expect(ok.item.visibility).toBe("work");

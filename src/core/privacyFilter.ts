@@ -119,7 +119,7 @@ export function filterVisibleTags(
  * 2. 紐づくすべてのタグが存在し、かつ `visibility === "work"`
  * 3. 紐づくすべてのコンテキストが存在し、かつ `isWorkSafe === true`
  */
-export function isItemVisible(
+function isItemVisible(
   item: UnirkItem,
   tagsById: ReadonlyMap<string, UnirkTag>,
   contextsById: ReadonlyMap<string, UnirkContext>,
@@ -303,16 +303,22 @@ function collectMetaSearchTokens(item: UnirkItem): string[] {
   }
 }
 
+/** 仕事モードフィルタ適用に必要なスコープ情報 */
+export interface VisibilityScope {
+  tags: readonly UnirkTag[];
+  contexts: readonly UnirkContext[];
+  workModeEnabled: boolean;
+}
+
 /**
  * 仕事モードフィルタを必ず通した上で、種別・タグ・コンテキスト・全文検索条件に一致するアイテムを返す
  */
 export function searchVisibleItems(
   items: readonly UnirkItem[],
-  tags: readonly UnirkTag[],
-  contexts: readonly UnirkContext[],
-  workModeEnabled: boolean,
+  scope: VisibilityScope,
   options: ItemSearchOptions = {},
 ): UnirkItem[] {
+  const { tags, contexts, workModeEnabled } = scope;
   const visibleItems = filterVisibleItems(
     items,
     tags,
@@ -411,12 +417,11 @@ export function formatLocalDateIso(date: Date = new Date()): string {
  */
 export function getDueAlertItems(
   items: readonly UnirkItem[],
-  tags: readonly UnirkTag[],
-  contexts: readonly UnirkContext[],
-  workModeEnabled: boolean,
-  referenceDateIso: string = formatLocalDateIso(),
-  withinDays = 7,
+  scope: VisibilityScope,
+  options: { referenceDateIso?: string; withinDays?: number } = {},
 ): DueAlertItem[] {
+  const referenceDateIso = options.referenceDateIso ?? formatLocalDateIso();
+  const withinDays = options.withinDays ?? 7;
   const refDays = parseCalendarDateDaysUtc(referenceDateIso);
   if (refDays === null) {
     return [];
@@ -424,9 +429,9 @@ export function getDueAlertItems(
 
   const visibleActive = filterVisibleItems(
     items,
-    tags,
-    contexts,
-    workModeEnabled,
+    scope.tags,
+    scope.contexts,
+    scope.workModeEnabled,
   ).filter((item) => !item.archived);
 
   const alerts: DueAlertItem[] = [];
@@ -485,21 +490,28 @@ export function getDueAlertItems(
   return alerts.sort((a, b) => a.daysRemaining - b.daysRemaining);
 }
 
+function isDueTodayOrOverdue(
+  dueDate: string | undefined,
+  refDays: number | null,
+): boolean {
+  if (!dueDate || refDays === null) return false;
+  const dueDays = parseCalendarDateDaysUtc(dueDate);
+  return dueDays !== null && dueDays - refDays <= 0;
+}
+
 /**
  * 仕事モードフィルタを通過したデータのみからダッシュボード用サマリーを構築する
  */
 export function buildDashboardSummary(
   items: readonly UnirkItem[],
-  tags: readonly UnirkTag[],
-  contexts: readonly UnirkContext[],
-  workModeEnabled: boolean,
+  scope: VisibilityScope,
   referenceDateIso: string = formatLocalDateIso(),
 ): DashboardSummary {
   const visibleActive = filterVisibleItems(
     items,
-    tags,
-    contexts,
-    workModeEnabled,
+    scope.tags,
+    scope.contexts,
+    scope.workModeEnabled,
   ).filter((item) => !item.archived);
 
   const refDays = parseCalendarDateDaysUtc(referenceDateIso);
@@ -515,11 +527,8 @@ export function buildDashboardSummary(
       case "todo":
         if (item.meta.status !== "done") {
           todoActiveCount += 1;
-          if (item.meta.dueDate && refDays !== null) {
-            const dueDays = parseCalendarDateDaysUtc(item.meta.dueDate);
-            if (dueDays !== null && dueDays - refDays <= 0) {
-              todoDueTodayOrOverdueCount += 1;
-            }
+          if (isDueTodayOrOverdue(item.meta.dueDate, refDays)) {
+            todoDueTodayOrOverdueCount += 1;
           }
         }
         break;
@@ -544,13 +553,7 @@ export function buildDashboardSummary(
   }
 
   const subTotals = calculateSubscriptionTotals(visibleActive);
-  const dueAlerts = getDueAlertItems(
-    items,
-    tags,
-    contexts,
-    workModeEnabled,
-    referenceDateIso,
-  );
+  const dueAlerts = getDueAlertItems(items, scope, { referenceDateIso });
 
   return {
     totalVisibleCount: visibleActive.length,

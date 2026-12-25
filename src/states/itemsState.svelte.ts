@@ -127,9 +127,11 @@ export class ItemsState {
   filteredItems = $derived.by<UnirkItem[]>(() =>
     searchVisibleItems(
       this.rawItems,
-      this.rawTags,
-      this.rawContexts,
-      this.host.isWorkModeEnabled(),
+      {
+        tags: this.rawTags,
+        contexts: this.rawContexts,
+        workModeEnabled: this.host.isWorkModeEnabled(),
+      },
       {
         query: this.searchQuery,
         kind: this.selectedKind,
@@ -144,9 +146,11 @@ export class ItemsState {
   dashboardSummary = $derived.by<DashboardSummary>(() =>
     buildDashboardSummary(
       this.rawItems,
-      this.rawTags,
-      this.rawContexts,
-      this.host.isWorkModeEnabled(),
+      {
+        tags: this.rawTags,
+        contexts: this.rawContexts,
+        workModeEnabled: this.host.isWorkModeEnabled(),
+      },
       this.todayIso,
     ),
   );
@@ -272,14 +276,13 @@ export class ItemsState {
     const nowIso = new Date().toISOString();
     const allowedTagIds = new Set(this.visibleTags.map((t) => t.id));
     const allowedContextIds = new Set(this.visibleContexts.map((c) => c.id));
-    const built = buildItemFromDraft(
-      draft,
-      this.editingItem,
+    const built = buildItemFromDraft(draft, {
+      existing: this.editingItem,
       nowIso,
-      this.host.isWorkModeEnabled(),
+      workModeEnabled: this.host.isWorkModeEnabled(),
       allowedTagIds,
       allowedContextIds,
-    );
+    });
     if (!built.ok) {
       this.editorErrorMessage = built.error;
       return false;

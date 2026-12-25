@@ -1,6 +1,6 @@
 # UNIRK 固有コーディング規約
 
-本プロジェクトに固有のディレクトリ構成、実装ルール、仕事モード防諜不変条件、および検証基準を定めます。
+本プロジェクトに固有のディレクトリ構成、実装ルール、仕事モードのプライバシー保護不変条件、および検証基準を定めます。
 
 ## 適用する共通規約
 
@@ -35,7 +35,7 @@
 - `public/`:
   - `_headers`: Cloudflare Pages 配信用の厳格な CSP・セキュリティヘッダ定義。
   - `icons/`: PWA アイコンアセット一式。
-- `tests/`: 純粋ロジック・仕事モード防諜・解除保護・サブスク計算・バックアップ検証・DB 永続化の単体テスト（`bun test`）。
+- `tests/`: 純粋ロジック・仕事モードプライバシー保護・解除保護・サブスク計算・バックアップ検証・DB 永続化の単体テスト（`bun test`）。
 
 ---
 
@@ -57,7 +57,7 @@
 
 ---
 
-## 3. 仕事モード（Work-mode Privacy Filter）防諜不変条件
+## 3. 仕事モード（Work-mode Privacy Filter）プライバシー保護不変条件
 
 1. **CSS 非表示の禁止・DOM 完全破棄**:
    - `display: none` 等の視覚隠蔽に頼らず、必ず `src/core/privacyFilter.ts` のデータフィルタ層と `UnirkState` の `$derived` 値でデータを遮断する。
@@ -89,6 +89,6 @@
 
 ## 5. 開発・検証ゲートと PR 運用
 
-- **ブランチ／Worktree**: `.worktrees/<branch>` による物理分離と `1 変更 1 ブランチ 1 PR`（`prime` 直コミット／直 push 禁止）を徹底する。
+- **ブランチ／Worktree**: `.worktrees/<branch>` による物理分離と `develop` 統合デバッグ ＋ 完成後 `develop` → `prime` PR（共通規約準拠、`prime` 直コミット／直 push 禁止）を徹底する。
 - **必須検証ゲート**: `bun run check`・`bun test`・`bun run build` の全通過、および UI 変更時の `chrome-devtools` MCP による PC（`1280×800`）／モバイル（`390×844`）実測検収（コンソールエラー・404・CSP 違反ゼロ）を必須とする。
 - **詳細は [`README/DEVELOPMENT.md`](./DEVELOPMENT.md) を参照**。

@@ -5,11 +5,16 @@
  * 金額・件数・ファイルサイズ上限、実在カレンダー日付検証、プロトタイプ汚染防御を集約する。
  */
 
+import {
+  FORBIDDEN_OBJECT_KEYS,
+  isSafePlainRecord as isSafePlainRecordBase,
+} from "@ankred/toolkit-dev/security";
+
 /** 既定のアクセントカラー */
 export const DEFAULT_ACCENT_COLOR = "#3b5ba9" as const;
 
 /** 厳格 6 桁 HEX カラー（`#RRGGBB`）の正規表現 */
-export const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 /** 金額の安全上限（1 兆円：乗算による Infinity 破綻を防止） */
 export const MAX_SAFE_YEN_AMOUNT = 1_000_000_000_000;
@@ -35,11 +40,6 @@ export const MAX_BACKUP_CONTEXTS = 500;
 const MS_PER_DAY = 86_400_000;
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const FORBIDDEN_SCHEME_RE = /^(?:javascript|data|vbscript|file|blob):/i;
-const DANGEROUS_KEYS: ReadonlySet<string> = new Set([
-  "__proto__",
-  "constructor",
-  "prototype",
-]);
 
 /**
  * 文字列が厳格な 6 桁 HEX カラー（`#RRGGBB`）かを判定する
@@ -170,11 +170,11 @@ export function formatCalendarDateFromUtcDays(utcDays: number): string {
 export function isSafePlainRecord(
   value: unknown,
 ): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isSafePlainRecordBase(value)) {
     return false;
   }
   for (const key of Object.getOwnPropertyNames(value)) {
-    if (DANGEROUS_KEYS.has(key)) {
+    if (FORBIDDEN_OBJECT_KEYS.has(key)) {
       return false;
     }
   }
@@ -197,7 +197,7 @@ export function containsPrototypePollutionKey(
     );
   }
   for (const key of Object.getOwnPropertyNames(value)) {
-    if (DANGEROUS_KEYS.has(key)) {
+    if (FORBIDDEN_OBJECT_KEYS.has(key)) {
       return true;
     }
     const child = (value as Record<string, unknown>)[key];

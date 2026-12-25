@@ -4,10 +4,10 @@ import { isSafePlainRecord } from "./validation.ts";
 import { bytesToBase64, decodeBase64Flexible } from "./workModeLock.ts";
 
 /** ANKRED エコシステム共通パスキーの既定 RP ID */
-export const ANKRED_PASSKEY_DEFAULT_RP_ID = "ank.red" as const;
+const ANKRED_PASSKEY_DEFAULT_RP_ID = "ank.red" as const;
 
 /** 登録済みパスキー公開メタ情報（秘密鍵非含有）を保存する localStorage キー */
-export const UNIRK_PASSKEY_META_STORAGE_KEY = "unirk:ankred-passkey-meta:v1";
+const UNIRK_PASSKEY_META_STORAGE_KEY = "unirk:ankred-passkey-meta:v1";
 
 /** ブラウザへ保持するパスキー公開メタ情報（秘密鍵は一切含まない） */
 export interface AnkredPasskeyMeta {
@@ -226,7 +226,7 @@ export function loadSavedPasskeyMeta(
 }
 
 /** 登録済みパスキー公開メタ情報を localStorage へ保存する */
-export function savePasskeyMeta(
+function savePasskeyMeta(
   meta: AnkredPasskeyMeta,
   storage?: PasskeyStorageLike | null,
 ): void {
@@ -236,21 +236,6 @@ export function savePasskeyMeta(
   }
   try {
     target.setItem(UNIRK_PASSKEY_META_STORAGE_KEY, JSON.stringify(meta));
-  } catch {
-    // 無視
-  }
-}
-
-/** 保存済みパスキー公開メタ情報を削除する */
-export function clearSavedPasskeyMeta(
-  storage?: PasskeyStorageLike | null,
-): void {
-  const target = storage === undefined ? getDefaultStorage() : storage;
-  if (!target) {
-    return;
-  }
-  try {
-    target.removeItem(UNIRK_PASSKEY_META_STORAGE_KEY);
   } catch {
     // 無視
   }

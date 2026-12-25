@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import { types } from "node:util";
 import {
   createBackupPayload,
@@ -105,17 +106,14 @@ describe("JSON バックアップ＆バリデーション付き復元 (backup)",
 
   test("Proxy ラップされたストア状態を createBackupPayload に渡してもエラーなくプレーン化される", () => {
     const dataset = createDemoDataset(new Date("2026-12-07T09:00:00.000Z"));
-    const proxiedItems = new Proxy(
-      dataset.items.map((item) => new Proxy(item, {})),
-      {},
-    );
-    const proxiedSettings = new Proxy({ ...DEFAULT_SETTINGS }, {});
+    const proxiedItems = createProxyTrapMock(dataset.items);
+    const proxiedSettings = createProxyTrapMock({ ...DEFAULT_SETTINGS });
 
     const payload = createBackupPayload(
       {
         items: proxiedItems,
-        tags: new Proxy(dataset.tags, {}),
-        contexts: new Proxy(dataset.contexts, {}),
+        tags: createProxyTrapMock(dataset.tags),
+        contexts: createProxyTrapMock(dataset.contexts),
         settings: proxiedSettings,
       },
       "2026-12-07T14:20:00.000Z",

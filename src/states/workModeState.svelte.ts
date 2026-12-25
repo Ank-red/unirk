@@ -347,7 +347,7 @@ export class WorkModeState {
   private getCurrentUnlockConfig(): WorkModeUnlockProtection {
     return {
       ...DEFAULT_WORK_MODE_UNLOCK,
-      ...(this.host.getSettings().workModeUnlock ?? {}),
+      ...this.host.getSettings().workModeUnlock,
     };
   }
 

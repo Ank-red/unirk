@@ -8,15 +8,23 @@
  *   平文 PIN は一切永続化しない。検証時は定数時間比較を行う。
  */
 
+import {
+  base64UrlToBytes,
+  bytesToBase64,
+  constantTimeEqual,
+  derivePbkdf2Bytes,
+} from "@ankred/toolkit-dev/crypto";
 import type {
   WorkModePinLockoutState,
   WorkModeUnlockProtection,
 } from "./types.ts";
 import { isSafePlainRecord } from "./validation.ts";
 
+export { bytesToBase64 };
+
 /** 仕事モード解除 PIN の最小・最大文字数 */
-export const WORK_MODE_PIN_MIN_LENGTH = 4;
-export const WORK_MODE_PIN_MAX_LENGTH = 32;
+const WORK_MODE_PIN_MIN_LENGTH = 4;
+const WORK_MODE_PIN_MAX_LENGTH = 32;
 
 /** 仕事モード解除 PIN の連続失敗ロックアウト閾値・クールダウン時間 */
 export const WORK_MODE_PIN_MAX_FAILED_ATTEMPTS = 5;
@@ -31,8 +39,8 @@ export const WORK_MODE_PIN_DERIVED_BYTES = 32;
 
 /** PBKDF2 反復回数の既定値・許容範囲 */
 export const WORK_MODE_PIN_DEFAULT_ITERATIONS = 210_000;
-export const WORK_MODE_PIN_MIN_ITERATIONS = 210_000;
-export const WORK_MODE_PIN_MAX_ITERATIONS = 600_000;
+const WORK_MODE_PIN_MIN_ITERATIONS = 210_000;
+const WORK_MODE_PIN_MAX_ITERATIONS = 600_000;
 
 /** 未設定時の既定解除保護オブジェクト */
 export const DEFAULT_WORK_MODE_UNLOCK: Readonly<WorkModeUnlockProtection> = {
@@ -48,15 +56,6 @@ export interface WorkModePinRecord {
   pinIterations: number;
 }
 
-/** Uint8Array を標準 Base64 文字列へ変換する */
-export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
-}
-
 /** 標準 Base64 または Base64URL 文字列を Uint8Array へ安全にデコードする */
 export function decodeBase64Flexible(encoded: string): Uint8Array | null {
   if (typeof encoded !== "string" || encoded.trim().length === 0) {
@@ -69,35 +68,16 @@ export function decodeBase64Flexible(encoded: string): Uint8Array | null {
     return null;
   }
   try {
-    const binary = atob(padded);
-    const out = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      out[i] = binary.charCodeAt(i);
-    }
-    return out;
+    return base64UrlToBytes(encoded);
   } catch {
     return null;
   }
 }
 
 /**
- * 2 つのバイト列を定数時間で比較する
- */
-export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  const maxLen = Math.max(a.length, b.length);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < maxLen; i += 1) {
-    const byteA = i < a.length ? a[i] : 0;
-    const byteB = i < b.length ? b[i] : 0;
-    diff |= byteA ^ byteB;
-  }
-  return diff === 0;
-}
-
-/**
  * PBKDF2 反復回数が許容範囲（210,000〜600,000 の整数）内かを判定する
  */
-export function isValidWorkModePinIterations(
+function isValidWorkModePinIterations(
   iterations: unknown,
 ): iterations is number {
   return (
@@ -127,44 +107,15 @@ export function validateWorkModePinFormat(pin: string): string | null {
   return null;
 }
 
-function getSubtleCrypto(): SubtleCrypto {
-  if (typeof globalThis.crypto === "undefined" || !globalThis.crypto.subtle) {
-    throw new Error("Web Crypto API (SubtleCrypto) が利用できない環境です。");
-  }
-  return globalThis.crypto.subtle;
-}
-
-function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  const buf = new ArrayBuffer(bytes.byteLength);
-  const view = new Uint8Array(buf);
-  view.set(bytes);
-  return view;
-}
-
 async function derivePinHashBytes(
   pin: string,
   salt: Uint8Array,
   iterations: number,
 ): Promise<Uint8Array> {
-  const subtle = getSubtleCrypto();
-  const keyMaterial = await subtle.importKey(
-    "raw",
-    toArrayBufferView(new TextEncoder().encode(pin)),
-    { name: "PBKDF2" },
-    false,
-    ["deriveBits"],
-  );
-  const derivedBits = await subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      hash: "SHA-256",
-      salt: toArrayBufferView(salt),
-      iterations,
-    },
-    keyMaterial,
-    WORK_MODE_PIN_DERIVED_BYTES * 8,
-  );
-  return new Uint8Array(derivedBits);
+  return derivePbkdf2Bytes(pin, salt, {
+    iterations,
+    lengthBits: 256,
+  });
 }
 
 /**

@@ -99,7 +99,7 @@ function createId(prefix: string): string {
 }
 
 /** 種別ごとの既定メタドラフトを生成する */
-export function createDefaultMetaDraft<K extends ItemKind>(
+function createDefaultMetaDraft<K extends ItemKind>(
   kind: K,
 ): ItemMetaDraftMap[K] {
   switch (kind) {
@@ -295,15 +295,201 @@ function parseOptionalBoundedNumber(
   return { ok: true, value: num };
 }
 
+/** アイテム変換結果 */
+type BuildItemResult =
+  { ok: true; item: UnirkItem } | { ok: false; error: string };
+
+/** アイテム下書き変換時のコンテキスト */
+export interface BuildItemContext {
+  existing: UnirkItem | null;
+  nowIso: string;
+  workModeEnabled: boolean;
+  allowedTagIds: ReadonlySet<string>;
+  allowedContextIds: ReadonlySet<string>;
+}
+
+type ItemBaseFields = Omit<UnirkItem, "kind" | "meta">;
+
+function buildTodoItem(
+  base: ItemBaseFields,
+  meta: Extract<ItemDraft, { kind: "todo" }>["meta"],
+): BuildItemResult {
+  const estimateRes = parseOptionalBoundedNumber(
+    meta.estimateMinutes,
+    MAX_SAFE_ESTIMATE_MINUTES,
+  );
+  if (!estimateRes.ok) {
+    return {
+      ok: false,
+      error: "見積時間（分）は 0 以上の有効な数値で入力してください。",
+    };
+  }
+  const dueDate = meta.dueDate.trim();
+  if (dueDate && !isValidCalendarDateIso(dueDate)) {
+    return {
+      ok: false,
+      error: "期限日は実在する YYYY-MM-DD 形式で入力してください。",
+    };
+  }
+  return {
+    ok: true,
+    item: {
+      ...base,
+      kind: "todo",
+      meta: {
+        status: meta.status,
+        priority: meta.priority,
+        ...(dueDate ? { dueDate } : {}),
+        ...(estimateRes.value !== undefined
+          ? { estimateMinutes: estimateRes.value }
+          : {}),
+      },
+    },
+  };
+}
+
+function buildShoppingItem(
+  base: ItemBaseFields,
+  meta: Extract<ItemDraft, { kind: "shopping" }>["meta"],
+): BuildItemResult {
+  const qtyRes = parseOptionalBoundedNumber(meta.quantity, MAX_SAFE_QUANTITY);
+  if (!qtyRes.ok) {
+    return {
+      ok: false,
+      error: "数量は 0 以上の有効な数値で入力してください。",
+    };
+  }
+  const priceRes = parseOptionalBoundedNumber(
+    meta.estimatedPriceYen,
+    MAX_SAFE_YEN_AMOUNT,
+  );
+  if (!priceRes.ok) {
+    return {
+      ok: false,
+      error: "予想価格（円）は 0〜1兆円の範囲で入力してください。",
+    };
+  }
+  const unit = meta.unit.trim();
+  const storeName = meta.storeName.trim();
+  return {
+    ok: true,
+    item: {
+      ...base,
+      kind: "shopping",
+      meta: {
+        purchased: meta.purchased,
+        quantity: qtyRes.value ?? 1,
+        ...(unit ? { unit } : {}),
+        ...(priceRes.value !== undefined
+          ? { estimatedPriceYen: priceRes.value }
+          : {}),
+        ...(storeName ? { storeName } : {}),
+      },
+    },
+  };
+}
+
+function buildSubscriptionItem(
+  base: ItemBaseFields,
+  meta: Extract<ItemDraft, { kind: "subscription" }>["meta"],
+): BuildItemResult {
+  const amountRes = parseOptionalBoundedNumber(
+    meta.amountYen,
+    MAX_SAFE_YEN_AMOUNT,
+  );
+  if (!amountRes.ok) {
+    return {
+      ok: false,
+      error: "請求金額（円）は 0〜1兆円の範囲で入力してください。",
+    };
+  }
+  const nextBillingDate = meta.nextBillingDate.trim();
+  if (nextBillingDate && !isValidCalendarDateIso(nextBillingDate)) {
+    return {
+      ok: false,
+      error: "次回請求日は実在する YYYY-MM-DD 形式で入力してください。",
+    };
+  }
+  const paymentMethod = meta.paymentMethod.trim();
+  const rawCancelUrl = meta.cancelUrl.trim();
+  let safeCancelUrl: string | undefined;
+  if (rawCancelUrl) {
+    const sanitized = sanitizeExternalHttpUrl(rawCancelUrl);
+    if (!sanitized) {
+      return {
+        ok: false,
+        error:
+          "管理・解約 URL は http:// または https:// で始まる有効な URL を入力してください。",
+      };
+    }
+    safeCancelUrl = sanitized;
+  }
+  return {
+    ok: true,
+    item: {
+      ...base,
+      kind: "subscription",
+      meta: {
+        active: meta.active,
+        amountYen: amountRes.value ?? 0,
+        billingCycle: meta.billingCycle,
+        ...(nextBillingDate ? { nextBillingDate } : {}),
+        ...(paymentMethod ? { paymentMethod } : {}),
+        ...(safeCancelUrl ? { cancelUrl: safeCancelUrl } : {}),
+      },
+    },
+  };
+}
+
+function buildPlaceItem(
+  base: ItemBaseFields,
+  meta: Extract<ItemDraft, { kind: "place" }>["meta"],
+): BuildItemResult {
+  const area = meta.area.trim();
+  const rawAddressOrUrl = meta.addressOrUrl.trim();
+  if (rawAddressOrUrl && hasForbiddenUrlScheme(rawAddressOrUrl)) {
+    return {
+      ok: false,
+      error:
+        "住所または URL に不正なスキーム（javascript: / data: 等）は指定できません。",
+    };
+  }
+  const budgetNote = meta.budgetNote.trim();
+  const ratingRes = parseOptionalBoundedNumber(meta.rating, 5);
+  if (!ratingRes.ok) {
+    return {
+      ok: false,
+      error: "期待度・評価は 0〜5 の範囲で入力してください。",
+    };
+  }
+  return {
+    ok: true,
+    item: {
+      ...base,
+      kind: "place",
+      meta: {
+        visited: meta.visited,
+        ...(area ? { area } : {}),
+        ...(rawAddressOrUrl ? { addressOrUrl: rawAddressOrUrl } : {}),
+        ...(ratingRes.value !== undefined ? { rating: ratingRes.value } : {}),
+        ...(budgetNote ? { budgetNote } : {}),
+      },
+    },
+  };
+}
+
 /** 判別型 ItemDraft を検証し、永続化可能な UnirkItem へ変換する */
 export function buildItemFromDraft(
   draft: ItemDraft,
-  existing: UnirkItem | null,
-  nowIso: string,
-  workModeEnabled: boolean,
-  allowedTagIds: ReadonlySet<string>,
-  allowedContextIds: ReadonlySet<string>,
-): { ok: true; item: UnirkItem } | { ok: false; error: string } {
+  context: BuildItemContext,
+): BuildItemResult {
+  const {
+    existing,
+    nowIso,
+    workModeEnabled,
+    allowedTagIds,
+    allowedContextIds,
+  } = context;
   const safeVisibility: VisibilityLevel = workModeEnabled
     ? "work"
     : draft.visibility;
@@ -315,7 +501,7 @@ export function buildItemFromDraft(
     ? draft.contextIds.filter((id) => allowedContextIds.has(id))
     : [...draft.contextIds];
 
-  const base = {
+  const base: ItemBaseFields = {
     id: existing?.id ?? createId("item"),
     title: draft.title.trim(),
     note: draft.note.trim(),
@@ -329,163 +515,14 @@ export function buildItemFromDraft(
   };
 
   switch (draft.kind) {
-    case "todo": {
-      const estimateRes = parseOptionalBoundedNumber(
-        draft.meta.estimateMinutes,
-        MAX_SAFE_ESTIMATE_MINUTES,
-      );
-      if (!estimateRes.ok) {
-        return {
-          ok: false,
-          error: "見積時間（分）は 0 以上の有効な数値で入力してください。",
-        };
-      }
-      const dueDate = draft.meta.dueDate.trim();
-      if (dueDate && !isValidCalendarDateIso(dueDate)) {
-        return {
-          ok: false,
-          error: "期限日は実在する YYYY-MM-DD 形式で入力してください。",
-        };
-      }
-      return {
-        ok: true,
-        item: {
-          ...base,
-          kind: "todo",
-          meta: {
-            status: draft.meta.status,
-            priority: draft.meta.priority,
-            ...(dueDate ? { dueDate } : {}),
-            ...(estimateRes.value !== undefined
-              ? { estimateMinutes: estimateRes.value }
-              : {}),
-          },
-        },
-      };
-    }
-    case "shopping": {
-      const qtyRes = parseOptionalBoundedNumber(
-        draft.meta.quantity,
-        MAX_SAFE_QUANTITY,
-      );
-      if (!qtyRes.ok) {
-        return {
-          ok: false,
-          error: "数量は 0 以上の有効な数値で入力してください。",
-        };
-      }
-      const priceRes = parseOptionalBoundedNumber(
-        draft.meta.estimatedPriceYen,
-        MAX_SAFE_YEN_AMOUNT,
-      );
-      if (!priceRes.ok) {
-        return {
-          ok: false,
-          error: "予想価格（円）は 0〜1兆円の範囲で入力してください。",
-        };
-      }
-      const unit = draft.meta.unit.trim();
-      const storeName = draft.meta.storeName.trim();
-      return {
-        ok: true,
-        item: {
-          ...base,
-          kind: "shopping",
-          meta: {
-            purchased: draft.meta.purchased,
-            quantity: qtyRes.value ?? 1,
-            ...(unit ? { unit } : {}),
-            ...(priceRes.value !== undefined
-              ? { estimatedPriceYen: priceRes.value }
-              : {}),
-            ...(storeName ? { storeName } : {}),
-          },
-        },
-      };
-    }
-    case "subscription": {
-      const amountRes = parseOptionalBoundedNumber(
-        draft.meta.amountYen,
-        MAX_SAFE_YEN_AMOUNT,
-      );
-      if (!amountRes.ok) {
-        return {
-          ok: false,
-          error: "請求金額（円）は 0〜1兆円の範囲で入力してください。",
-        };
-      }
-      const nextBillingDate = draft.meta.nextBillingDate.trim();
-      if (nextBillingDate && !isValidCalendarDateIso(nextBillingDate)) {
-        return {
-          ok: false,
-          error: "次回請求日は実在する YYYY-MM-DD 形式で入力してください。",
-        };
-      }
-      const paymentMethod = draft.meta.paymentMethod.trim();
-      const rawCancelUrl = draft.meta.cancelUrl.trim();
-      let safeCancelUrl: string | undefined;
-      if (rawCancelUrl) {
-        const sanitized = sanitizeExternalHttpUrl(rawCancelUrl);
-        if (!sanitized) {
-          return {
-            ok: false,
-            error:
-              "管理・解約 URL は http:// または https:// で始まる有効な URL を入力してください。",
-          };
-        }
-        safeCancelUrl = sanitized;
-      }
-      return {
-        ok: true,
-        item: {
-          ...base,
-          kind: "subscription",
-          meta: {
-            active: draft.meta.active,
-            amountYen: amountRes.value ?? 0,
-            billingCycle: draft.meta.billingCycle,
-            ...(nextBillingDate ? { nextBillingDate } : {}),
-            ...(paymentMethod ? { paymentMethod } : {}),
-            ...(safeCancelUrl ? { cancelUrl: safeCancelUrl } : {}),
-          },
-        },
-      };
-    }
-    case "place": {
-      const area = draft.meta.area.trim();
-      const rawAddressOrUrl = draft.meta.addressOrUrl.trim();
-      if (rawAddressOrUrl && hasForbiddenUrlScheme(rawAddressOrUrl)) {
-        return {
-          ok: false,
-          error:
-            "住所または URL に不正なスキーム（javascript: / data: 等）は指定できません。",
-        };
-      }
-      const budgetNote = draft.meta.budgetNote.trim();
-      const ratingRes = parseOptionalBoundedNumber(draft.meta.rating, 5);
-      if (!ratingRes.ok) {
-        return {
-          ok: false,
-          error: "期待度・評価は 0〜5 の範囲で入力してください。",
-        };
-      }
-      return {
-        ok: true,
-        item: {
-          ...base,
-          kind: "place",
-          meta: {
-            visited: draft.meta.visited,
-            ...(area ? { area } : {}),
-            ...(rawAddressOrUrl ? { addressOrUrl: rawAddressOrUrl } : {}),
-            ...(ratingRes.value !== undefined
-              ? { rating: ratingRes.value }
-              : {}),
-            ...(budgetNote ? { budgetNote } : {}),
-          },
-        },
-      };
-    }
+    case "todo":
+      return buildTodoItem(base, draft.meta);
+    case "shopping":
+      return buildShoppingItem(base, draft.meta);
+    case "subscription":
+      return buildSubscriptionItem(base, draft.meta);
+    case "place":
+      return buildPlaceItem(base, draft.meta);
     case "idea": {
       const category = draft.meta.category.trim();
       return {

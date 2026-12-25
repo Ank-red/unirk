@@ -307,7 +307,8 @@ function validateTag(raw: unknown, index: number): UnirkTag | string {
   }
   const colorHex = raw.colorHex.trim();
   if (!isValidHexColor(colorHex)) {
-    return `tags[${index}].colorHex が不正な HEX カラーです: ${colorHex}`;
+    const rawColor: string = raw.colorHex;
+    return `tags[${index}].colorHex が不正な HEX カラーです: ${rawColor.trim()}`;
   }
   return {
     id: raw.id.trim(),
@@ -355,7 +356,8 @@ function validateSettings(raw: unknown): UnirkSettings | string {
   }
   const themeColor = raw.themeColor.trim();
   if (!isValidHexColor(themeColor)) {
-    return `settings.themeColor が不正な HEX カラーです: ${themeColor}`;
+    const rawThemeColor: string = raw.themeColor;
+    return `settings.themeColor が不正な HEX カラーです: ${rawThemeColor.trim()}`;
   }
 
   let workModeUnlock: UnirkSettings["workModeUnlock"];

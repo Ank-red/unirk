@@ -1,26 +1,13 @@
 /** structuredClone Proxy トラップ（$state.snapshot() 漏れ検出）回帰テスト */
 
 import { describe, expect, it } from "bun:test";
+import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import { clonePlain } from "../src/core/db.ts";
 import { createDemoDataset, DEFAULT_SETTINGS } from "../src/core/seedData.ts";
 import { createInitialPinLockoutState } from "../src/core/workModeLock.ts";
 
 /** 深い Proxy を生成して実ブラウザの Svelte 5 $state Proxy を模擬する */
-function wrapDeepProxy<T>(value: T): T {
-  if (value === null || typeof value !== "object") {
-    return value;
-  }
-  if (value instanceof Date) {
-    return value;
-  }
-  const target = value as Record<string, unknown>;
-  return new Proxy(target, {
-    get(obj, prop, receiver) {
-      const entry = Reflect.get(obj, prop, receiver);
-      return wrapDeepProxy(entry);
-    },
-  }) as unknown as T;
-}
+const wrapDeepProxy = createProxyTrapMock;
 
 describe("structuredClone Proxy トラップ回帰テスト ($state.snapshot 漏れ防止)", () => {
   it("生の Proxy オブジェクトを structuredClone に渡すと DataCloneError を検知できる", () => {
