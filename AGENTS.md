@@ -4,9 +4,9 @@
 
 作業開始前に、ワークスペース並列配置の共通規約を確認してください（個別仕様と競合する場合は本ファイルおよび本リポジトリ内の仕様書を優先します）。
 
-- 行動・運用ルール: `../ankred-handler-one/COMMON_AGENTS.md`（ローカル並列配置時のみ参照）
-- 共通コーディング規約: `../ankred-handler-one/standards/common.md`（ローカル並列配置時のみ参照）
-- 適用スタック規約: `../ankred-handler-one/standards/stack-svelte-ts.md`（ローカル並列配置時のみ参照）
+- 行動・運用ルール: `../ankred-handler-one/README/agents.md`（ローカル並列配置時のみ参照）
+- 共通コーディング規約: `../ankred-handler-one/README/common.md`（ローカル並列配置時のみ参照）
+- 適用スタック規約: `../ankred-handler-one/README/web-svelte.md`（ローカル並列配置時のみ参照）
 
 ※横断的な仕様変更・共通化が必要な場合は開発者へ報告すること。単体リポジトリのみを開いており `../ankred-handler-one/` が存在しない場合は、本ファイルおよび [`README/DEVELOPMENT.md`](./README/DEVELOPMENT.md)・[`README/CODING_STANDARDS.md`](./README/CODING_STANDARDS.md) に従って作業すること。
 
