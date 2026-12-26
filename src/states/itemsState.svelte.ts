@@ -379,16 +379,15 @@ export class ItemsState {
         };
         break;
       case "idea": {
-        const nextIdeaStatus: IdeaStatus =
-          item.meta.status === "seed"
-            ? "drafting"
-            : item.meta.status === "drafting"
-              ? "archived"
-              : "seed";
+        const nextStatusMap: Record<IdeaStatus, IdeaStatus> = {
+          seed: "drafting",
+          drafting: "archived",
+          archived: "seed",
+        };
         updated = {
           ...item,
           updatedAt: nowIso,
-          meta: { ...item.meta, status: nextIdeaStatus },
+          meta: { ...item.meta, status: nextStatusMap[item.meta.status] },
         };
         break;
       }

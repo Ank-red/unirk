@@ -90,8 +90,9 @@ function clonePlainInternal<T>(value: T, seen: WeakMap<object, unknown>): T {
   }
   const copy: Record<string, unknown> = {};
   seen.set(obj, copy);
-  for (const key of Object.keys(value as Record<string, unknown>)) {
-    const entry = (value as Record<string, unknown>)[key];
+  const record = obj as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    const entry = record[key];
     if (entry !== undefined) {
       copy[key] = clonePlainInternal(entry, seen);
     }

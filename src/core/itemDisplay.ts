@@ -57,6 +57,24 @@ export function getPrimaryActionLabel(item: UnirkItem): string {
   }
 }
 
+const TODO_STATUS_BADGE_LABELS = {
+  todo: "未着手",
+  doing: "進行中",
+  done: "完了",
+} as const;
+
+const TODO_PRIORITY_BADGE_LABELS = {
+  high: "優先: 高",
+  medium: "優先: 中",
+  low: "優先: 低",
+} as const;
+
+const IDEA_STATUS_BADGE_LABELS = {
+  seed: "種",
+  drafting: "下書き",
+  archived: "保管済み",
+} as const;
+
 /**
  * 種別固有メタデータの簡潔な要約行リストを生成する
  */
@@ -68,19 +86,10 @@ export function getItemMetaBadges(
 
   switch (item.kind) {
     case "todo": {
-      const statusText =
-        item.meta.status === "todo"
-          ? "未着手"
-          : item.meta.status === "doing"
-            ? "進行中"
-            : "完了";
-      const priorityText =
-        item.meta.priority === "high"
-          ? "優先: 高"
-          : item.meta.priority === "medium"
-            ? "優先: 中"
-            : "優先: 低";
-      badges.push(statusText, priorityText);
+      badges.push(
+        TODO_STATUS_BADGE_LABELS[item.meta.status],
+        TODO_PRIORITY_BADGE_LABELS[item.meta.priority],
+      );
       if (item.meta.dueDate) {
         badges.push(`期限: ${item.meta.dueDate}`);
       }
@@ -136,13 +145,7 @@ export function getItemMetaBadges(
       break;
     }
     case "idea": {
-      const ideaStatusLabel =
-        item.meta.status === "seed"
-          ? "種"
-          : item.meta.status === "drafting"
-            ? "下書き"
-            : "保管済み";
-      badges.push(ideaStatusLabel);
+      badges.push(IDEA_STATUS_BADGE_LABELS[item.meta.status]);
       if (item.meta.category) {
         badges.push(item.meta.category);
       }

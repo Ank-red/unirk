@@ -5,26 +5,26 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **17**
-- 総行数: **5,952** 行
+- 総行数: **5,992** 行
 - 800 行超ファイル数: **0**
 - doc 未記載の公開要素数: **0**
 
 | レイヤー     | ファイル                             | 行数 | 要約                                                                                   |
 | :----------- | :----------------------------------- | ---: | :------------------------------------------------------------------------------------- |
 | `src`        | `src/app.d.ts`                       |    5 | —                                                                                      |
-| `src/core`   | `src/core/backup.ts`                 |  560 | JSON バックアップのシリアライズおよび厳格バリデーション付きパーサー                    |
-| `src/core`   | `src/core/db.ts`                     |  427 | IndexedDB（Dexie `"unirk-db"` v2）定義とトランザクション永続化操作                     |
-| `src/core`   | `src/core/itemDisplay.ts`            |  155 | アイテム一覧表示用のステータス判定・ラベル・メタバッジ生成ヘルパー                     |
-| `src/core`   | `src/core/itemDraft.ts`              |  542 | 判別可能なアイテム入力ドラフト型および変換・検証ロジック                               |
+| `src/core`   | `src/core/backup.ts`                 |  561 | JSON バックアップのシリアライズおよび厳格バリデーション付きパーサー                    |
+| `src/core`   | `src/core/db.ts`                     |  428 | IndexedDB（Dexie `"unirk-db"` v2）定義とトランザクション永続化操作                     |
+| `src/core`   | `src/core/itemDisplay.ts`            |  158 | アイテム一覧表示用のステータス判定・ラベル・メタバッジ生成ヘルパー                     |
+| `src/core`   | `src/core/itemDraft.ts`              |  548 | 判別可能なアイテム入力ドラフト型および変換・検証ロジック                               |
 | `src/core`   | `src/core/privacyFilter.ts`          |  571 | 仕事モード同期判定・フェイルクローズデータフィルタ・検索・ダッシュボード集計純粋関数群 |
 | `src/core`   | `src/core/seedData.ts`               |  273 | 初期プリセットコンテキスト・デフォルト設定・デモサンプルデータ生成                     |
 | `src/core`   | `src/core/subscriptionCalc.ts`       |  213 | サブスクリプションの月額／年額換算・合計金額算出・請求日計算純粋関数群                 |
 | `src/core`   | `src/core/types.ts`                  |  267 | UNIRK 統一アイテム・タグ・コンテキスト・設定・バックアップの共通型定義                 |
 | `src/core`   | `src/core/validation.ts`             |  210 | UNIRK 入力・境界バリデーションおよびサニタイズ純粋関数群                               |
-| `src/core`   | `src/core/workModeLock.ts`           |  529 | 仕事モード解除保護（任意 PIN / 登録済み ank.red パスキー）純粋暗号・検証モジュール     |
+| `src/core`   | `src/core/workModeLock.ts`           |  559 | 仕事モード解除保護（任意 PIN / 登録済み ank.red パスキー）純粋暗号・検証モジュール     |
 | `src/core`   | `src/core/workModePasskey.ts`        |  243 | 仕事モード解除保護用の単体 WebAuthn パスキー登録・認証ヘルパー                         |
 | `src`        | `src/main.ts`                        |   14 | UNIRK PWA エントリポイント（BeerCSS / Service Worker / Svelte マウント）               |
-| `src/states` | `src/states/itemsState.svelte.ts`    |  651 | アイテム・タグ・コンテキストの状態管理・検索絞込・エディタ開閉スライス                 |
+| `src/states` | `src/states/itemsState.svelte.ts`    |  650 | アイテム・タグ・コンテキストの状態管理・検索絞込・エディタ開閉スライス                 |
 | `src/states` | `src/states/unirkState.svelte.ts`    |  661 | UNIRK アプリ全体状態ファサード（ドメインスライス統合・初期化・テーマ・バックアップ）   |
 | `src/states` | `src/states/workModeState.svelte.ts` |  548 | 仕事モード切替・解除保護（PIN / 単体パスキー）・ロックアウト状態のリアクティブ管理     |
 | `root`       | `vite.config.ts`                     |   83 | —                                                                                      |

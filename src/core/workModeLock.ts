@@ -246,25 +246,10 @@ export function isWorkModeUnlockProtected(
   );
 }
 
-/**
- * バックアップや外部入力の `workModeUnlock` フィールドを厳格検証・正規化する
- *
- * 問題があればエラーメッセージを文字列で返す。
- */
-export function validateWorkModeUnlockConfig(
-  raw: unknown,
-): WorkModeUnlockProtection | string {
-  if (!isSafePlainRecord(raw)) {
-    return "settings.workModeUnlock がオブジェクトではありません。";
-  }
-  if (
-    typeof raw.enabled !== "boolean" ||
-    typeof raw.pinEnabled !== "boolean" ||
-    typeof raw.passkeyEnabled !== "boolean"
-  ) {
-    return "settings.workModeUnlock のフラグが不正です。";
-  }
-
+function validateUnlockPinFields(
+  raw: Record<string, unknown>,
+  pinEnabled: boolean,
+): { pinHash?: string; pinSalt?: string; pinIterations?: number } | string {
   let pinHash: string | undefined;
   let pinSalt: string | undefined;
   let pinIterations: number | undefined;
@@ -296,10 +281,17 @@ export function validateWorkModeUnlockConfig(
     pinIterations = raw.pinIterations;
   }
 
-  if (raw.pinEnabled && (!pinHash || !pinSalt || !pinIterations)) {
+  if (pinEnabled && (!pinHash || !pinSalt || !pinIterations)) {
     return "settings.workModeUnlock.pinEnabled が有効ですが PIN ハッシュが不足しています。";
   }
 
+  return { pinHash, pinSalt, pinIterations };
+}
+
+function validateUnlockPasskeyFields(
+  raw: Record<string, unknown>,
+  passkeyEnabled: boolean,
+): { passkeyCredentialId?: string; passkeyRpId?: string } | string {
   let passkeyCredentialId: string | undefined;
   let passkeyRpId: string | undefined;
 
@@ -324,19 +316,57 @@ export function validateWorkModeUnlockConfig(
     passkeyRpId = raw.passkeyRpId.trim();
   }
 
-  if (raw.passkeyEnabled && !passkeyCredentialId) {
+  if (passkeyEnabled && !passkeyCredentialId) {
     return "settings.workModeUnlock.passkeyEnabled が有効ですが passkeyCredentialId が不足しています。";
+  }
+
+  return { passkeyCredentialId, passkeyRpId };
+}
+
+/**
+ * バックアップや外部入力の `workModeUnlock` フィールドを厳格検証・正規化する
+ *
+ * 問題があればエラーメッセージを文字列で返す。
+ */
+export function validateWorkModeUnlockConfig(
+  raw: unknown,
+): WorkModeUnlockProtection | string {
+  if (!isSafePlainRecord(raw)) {
+    return "settings.workModeUnlock がオブジェクトではありません。";
+  }
+  if (
+    typeof raw.enabled !== "boolean" ||
+    typeof raw.pinEnabled !== "boolean" ||
+    typeof raw.passkeyEnabled !== "boolean"
+  ) {
+    return "settings.workModeUnlock のフラグが不正です。";
+  }
+
+  const pinFields = validateUnlockPinFields(raw, raw.pinEnabled);
+  if (typeof pinFields === "string") {
+    return pinFields;
+  }
+
+  const passkeyFields = validateUnlockPasskeyFields(raw, raw.passkeyEnabled);
+  if (typeof passkeyFields === "string") {
+    return passkeyFields;
   }
 
   return {
     enabled: raw.enabled,
     pinEnabled: raw.pinEnabled,
-    ...(pinHash ? { pinHash } : {}),
-    ...(pinSalt ? { pinSalt } : {}),
-    ...(pinIterations !== undefined ? { pinIterations } : {}),
+    ...(pinFields.pinHash ? { pinHash: pinFields.pinHash } : {}),
+    ...(pinFields.pinSalt ? { pinSalt: pinFields.pinSalt } : {}),
+    ...(pinFields.pinIterations !== undefined
+      ? { pinIterations: pinFields.pinIterations }
+      : {}),
     passkeyEnabled: raw.passkeyEnabled,
-    ...(passkeyCredentialId ? { passkeyCredentialId } : {}),
-    ...(passkeyRpId ? { passkeyRpId } : {}),
+    ...(passkeyFields.passkeyCredentialId
+      ? { passkeyCredentialId: passkeyFields.passkeyCredentialId }
+      : {}),
+    ...(passkeyFields.passkeyRpId
+      ? { passkeyRpId: passkeyFields.passkeyRpId }
+      : {}),
   };
 }
 

@@ -253,11 +253,12 @@ class UnirkState {
     try {
       const loaded = await initializeAndLoadStore();
       const hasCachedFlag = hasWorkModeCache();
-      const resolvedWorkMode = this.workModeState.changedDuringInit
-        ? this.workModeState.enabled
-        : hasCachedFlag
-          ? readWorkModeCache()
-          : loaded.settings.workModeEnabled;
+      let resolvedWorkMode = loaded.settings.workModeEnabled;
+      if (this.workModeState.changedDuringInit) {
+        resolvedWorkMode = this.workModeState.enabled;
+      } else if (hasCachedFlag) {
+        resolvedWorkMode = readWorkModeCache();
+      }
 
       if (!hasCachedFlag && !this.workModeState.changedDuringInit) {
         writeWorkModeCache(resolvedWorkMode);
@@ -453,13 +454,12 @@ class UnirkState {
 
   /** ヘッダーのクイックテーマ切替 */
   async cycleThemeMode(): Promise<void> {
-    const next: ThemeMode =
-      this.settings.themeMode === "system"
-        ? "light"
-        : this.settings.themeMode === "light"
-          ? "dark"
-          : "system";
-    await this.setThemeMode(next);
+    const nextMap: Record<ThemeMode, ThemeMode> = {
+      system: "light",
+      light: "dark",
+      dark: "system",
+    };
+    await this.setThemeMode(nextMap[this.settings.themeMode]);
   }
 
   /** アクセントカラーを変更する（厳格 6 桁 HEX 検証付き） */

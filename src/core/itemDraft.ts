@@ -143,6 +143,77 @@ function createDefaultMetaDraft<K extends ItemKind>(
   }
 }
 
+function formatOptionalNumber(value: number | undefined): string {
+  return value !== undefined ? String(value) : "";
+}
+
+function createDraftFromExistingItem(
+  source: UnirkItem,
+  base: ItemDraftBase,
+): ItemDraft {
+  switch (source.kind) {
+    case "todo":
+      return {
+        ...base,
+        kind: "todo",
+        meta: {
+          status: source.meta.status,
+          priority: source.meta.priority,
+          dueDate: source.meta.dueDate ?? "",
+          estimateMinutes: formatOptionalNumber(source.meta.estimateMinutes),
+        },
+      };
+    case "shopping":
+      return {
+        ...base,
+        kind: "shopping",
+        meta: {
+          purchased: source.meta.purchased,
+          quantity: String(source.meta.quantity),
+          unit: source.meta.unit ?? "",
+          estimatedPriceYen: formatOptionalNumber(
+            source.meta.estimatedPriceYen,
+          ),
+          storeName: source.meta.storeName ?? "",
+        },
+      };
+    case "subscription":
+      return {
+        ...base,
+        kind: "subscription",
+        meta: {
+          active: source.meta.active,
+          amountYen: String(source.meta.amountYen),
+          billingCycle: source.meta.billingCycle,
+          nextBillingDate: source.meta.nextBillingDate ?? "",
+          paymentMethod: source.meta.paymentMethod ?? "",
+          cancelUrl: source.meta.cancelUrl ?? "",
+        },
+      };
+    case "place":
+      return {
+        ...base,
+        kind: "place",
+        meta: {
+          visited: source.meta.visited,
+          area: source.meta.area ?? "",
+          addressOrUrl: source.meta.addressOrUrl ?? "",
+          rating: formatOptionalNumber(source.meta.rating),
+          budgetNote: source.meta.budgetNote ?? "",
+        },
+      };
+    case "idea":
+      return {
+        ...base,
+        kind: "idea",
+        meta: {
+          category: source.meta.category ?? "",
+          status: source.meta.status,
+        },
+      };
+  }
+}
+
 /** 新規または編集用の判別型 ItemDraft を生成する */
 export function createItemDraft(
   source: UnirkItem | null,
@@ -176,72 +247,7 @@ export function createItemDraft(
     archived: source.archived,
   };
 
-  switch (source.kind) {
-    case "todo":
-      return {
-        ...base,
-        kind: "todo",
-        meta: {
-          status: source.meta.status,
-          priority: source.meta.priority,
-          dueDate: source.meta.dueDate ?? "",
-          estimateMinutes:
-            source.meta.estimateMinutes !== undefined
-              ? String(source.meta.estimateMinutes)
-              : "",
-        },
-      };
-    case "shopping":
-      return {
-        ...base,
-        kind: "shopping",
-        meta: {
-          purchased: source.meta.purchased,
-          quantity: String(source.meta.quantity),
-          unit: source.meta.unit ?? "",
-          estimatedPriceYen:
-            source.meta.estimatedPriceYen !== undefined
-              ? String(source.meta.estimatedPriceYen)
-              : "",
-          storeName: source.meta.storeName ?? "",
-        },
-      };
-    case "subscription":
-      return {
-        ...base,
-        kind: "subscription",
-        meta: {
-          active: source.meta.active,
-          amountYen: String(source.meta.amountYen),
-          billingCycle: source.meta.billingCycle,
-          nextBillingDate: source.meta.nextBillingDate ?? "",
-          paymentMethod: source.meta.paymentMethod ?? "",
-          cancelUrl: source.meta.cancelUrl ?? "",
-        },
-      };
-    case "place":
-      return {
-        ...base,
-        kind: "place",
-        meta: {
-          visited: source.meta.visited,
-          area: source.meta.area ?? "",
-          addressOrUrl: source.meta.addressOrUrl ?? "",
-          rating:
-            source.meta.rating !== undefined ? String(source.meta.rating) : "",
-          budgetNote: source.meta.budgetNote ?? "",
-        },
-      };
-    case "idea":
-      return {
-        ...base,
-        kind: "idea",
-        meta: {
-          category: source.meta.category ?? "",
-          status: source.meta.status,
-        },
-      };
-  }
+  return createDraftFromExistingItem(source, base);
 }
 
 /** 共通フィールドを維持したままドラフトの種別とメタドラフトを切り替える */
