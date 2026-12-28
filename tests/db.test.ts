@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import { types } from "node:util";
+import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import {
   clearWorkModePinLockout,
   clonePlain,
@@ -24,9 +24,7 @@ import {
   WORK_MODE_PIN_LOCKOUT_RECORD_ID,
 } from "../src/core/workModeLock.ts";
 
-/**
- * Svelte 5 の深い $state Proxy モック（`@ankred/toolkit-dev/testing` へ委譲）
- */
+/** Svelte 5 の深い $state Proxy モック（`@ankred/toolkit-dev/testing` へ委譲） */
 const wrapDeepProxy = createProxyTrapMock;
 
 describe("IndexedDB 保存用プレーン複製 (clonePlain)", () => {
@@ -116,7 +114,7 @@ describe("IndexedDB 保存用プレーン複製 (clonePlain)", () => {
   });
 });
 
-/** db.ts トランザクション挙動検証用の最小インメモリ UnirkDatabase モック */
+/** Db.ts トランザクション挙動検証用の最小インメモリ UnirkDatabase モック */
 function createMockUnirkDb(initial: {
   items?: UnirkItem[];
   tags?: UnirkTag[];

@@ -394,9 +394,7 @@ function validateSettings(raw: unknown): UnirkSettings | string {
   };
 }
 
-/**
- * 現在のアプリ状態から JSON バックアップ用ペイロードを構築する
- */
+/** 現在のアプリ状態から JSON バックアップ用ペイロードを構築する */
 export function createBackupPayload(
   data: {
     items: readonly UnirkItem[];
@@ -417,9 +415,7 @@ export function createBackupPayload(
   });
 }
 
-/**
- * 現在のアプリ状態を整形済み JSON 文字列へシリアライズする
- */
+/** 現在のアプリ状態を整形済み JSON 文字列へシリアライズする */
 export function serializeBackup(
   data: {
     items: readonly UnirkItem[];
@@ -463,8 +459,8 @@ function validateUniqueEntityList<T extends { id: string }>(
 /**
  * JSON 文字列を検証し、安全な UNIRK バックアップデータへパースする
  *
- * ファイルサイズ上限（16 MB）・件数上限・厳格 HEX カラー・安全な URL スキーム・
- * 実在カレンダー日付・金額上限をすべて検証し、1 項目でも不正なら復元を行わずエラーを返す。
+ * ファイルサイズ上限（16 MB）・件数上限・厳格 HEX カラー・安全な URL スキーム・ 実在カレンダー日付・金額上限をすべて検証し、1
+ * 項目でも不正なら復元を行わずエラーを返す。
  */
 export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   if (typeof rawJson !== "string") {

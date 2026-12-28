@@ -1,5 +1,6 @@
 /** UNIRK アプリ全体状態ファサード（ドメインスライス統合・初期化・テーマ・バックアップ） */
 
+import { runViewTransition } from "@ankred/toolkit-ui/svelte";
 import { parseAndValidateBackup, serializeBackup } from "../core/backup.ts";
 import {
   initializeAndLoadStore,
@@ -28,7 +29,6 @@ import type {
   VisibilityLevel,
   WorkModePinLockoutState,
 } from "../core/types.ts";
-import { runViewTransition } from "@ankred/toolkit-ui/svelte";
 import { isValidHexColor, sanitizeHexColor } from "../core/validation.ts";
 import { resetWorkModePinLockout } from "../core/workModeLock.ts";
 import type { AnkredPasskeyMeta } from "../core/workModePasskey.ts";
@@ -42,9 +42,7 @@ function formatErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/**
- * UNIRK のアプリケーション全体状態ファサード
- */
+/** UNIRK のアプリケーション全体状態ファサード */
 class UnirkState {
   initialized = $state(false);
   loading = $state(true);

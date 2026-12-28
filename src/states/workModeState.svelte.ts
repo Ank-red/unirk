@@ -473,7 +473,7 @@ export class WorkModeState {
     return ok;
   }
 
-  /** ank.red 共通パスキーを登録して仕事モード解除保護へ紐づける */
+  /** Ank.red 共通パスキーを登録して仕事モード解除保護へ紐づける */
   async registerAndEnablePasskey(): Promise<boolean> {
     if (this.enabled) {
       this.host.setError("仕事モード ON 中はパスキー設定を変更できません。");

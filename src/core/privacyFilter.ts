@@ -35,7 +35,7 @@ function getDefaultStorage(): Storage | null {
 }
 
 /**
- * localStorage にキャッシュされた仕事モード状態を同期読み出しする
+ * LocalStorage にキャッシュされた仕事モード状態を同期読み出しする
  *
  * キャッシュ未設定時やストレージ利用不可時は `false` を返す。
  */
@@ -51,9 +51,7 @@ export function readWorkModeCache(storage?: StorageReader | null): boolean {
   }
 }
 
-/**
- * localStorage にキャッシュされた仕事モード状態が明示的に保存済みか判定する
- */
+/** LocalStorage にキャッシュされた仕事モード状態が明示的に保存済みか判定する */
 export function hasWorkModeCache(storage?: StorageReader | null): boolean {
   const target = storage === undefined ? getDefaultStorage() : storage;
   if (!target) {
@@ -67,9 +65,7 @@ export function hasWorkModeCache(storage?: StorageReader | null): boolean {
   }
 }
 
-/**
- * 仕事モード状態を localStorage（`"1"` / `"0"`）へ同期書き出しする
- */
+/** 仕事モード状態を localStorage（`"1"` / `"0"`）へ同期書き出しする */
 export function writeWorkModeCache(
   enabled: boolean,
   storage?: StorageWriter | null,
@@ -85,9 +81,7 @@ export function writeWorkModeCache(
   }
 }
 
-/**
- * 仕事モードに応じて表示可能なコンテキストのみ抽出する
- */
+/** 仕事モードに応じて表示可能なコンテキストのみ抽出する */
 export function filterVisibleContexts(
   contexts: readonly UnirkContext[],
   workModeEnabled: boolean,
@@ -98,9 +92,7 @@ export function filterVisibleContexts(
   return list.sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-/**
- * 仕事モードに応じて表示可能なタグのみ抽出する
- */
+/** 仕事モードに応じて表示可能なタグのみ抽出する */
 export function filterVisibleTags(
   tags: readonly UnirkTag[],
   workModeEnabled: boolean,
@@ -115,6 +107,7 @@ export function filterVisibleTags(
  * 単一アイテムが現在の仕事モード設定下で可視かどうかを厳格判定する（フェイルクローズ）
  *
  * 仕事モード ON 時は以下をすべて満たす場合のみ `true` を返す：
+ *
  * 1. `item.visibility === "work"`
  * 2. 紐づくすべてのタグが存在し、かつ `visibility === "work"`
  * 3. 紐づくすべてのコンテキストが存在し、かつ `isWorkSafe === true`
@@ -150,9 +143,7 @@ function isItemVisible(
   return true;
 }
 
-/**
- * 仕事モードを考慮して可視アイテム一覧のみを抽出する
- */
+/** 仕事モードを考慮して可視アイテム一覧のみを抽出する */
 export function filterVisibleItems(
   items: readonly UnirkItem[],
   tags: readonly UnirkTag[],
@@ -174,8 +165,8 @@ export function filterVisibleItems(
 }
 
 /**
- * 非仕事タグ（または未解決タグ）削除時に、隠蔽条件が外れて仕事モード可視へ自動昇格するのを防ぐため
- * `visibility === "work"` アイテムを安全側 `"personal"` へ自動降格しながらタグ ID を切り離す
+ * 非仕事タグ（または未解決タグ）削除時に、隠蔽条件が外れて仕事モード可視へ自動昇格するのを防ぐため `visibility === "work"`
+ * アイテムを安全側 `"personal"` へ自動降格しながらタグ ID を切り離す
  */
 export function detachTagFromItemSafely(
   item: UnirkItem,
@@ -205,8 +196,8 @@ export function detachTagFromItemSafely(
 
 /**
  * 非安全コンテキスト（`isWorkSafe === false` または未解決コンテキスト）削除時に、
- * 隠蔽条件が外れて仕事モード可視へ自動昇格するのを防ぐため
- * `visibility === "work"` アイテムを安全側 `"personal"` へ自動降格しながらコンテキスト ID を切り離す
+ * 隠蔽条件が外れて仕事モード可視へ自動昇格するのを防ぐため `visibility === "work"` アイテムを安全側 `"personal"`
+ * へ自動降格しながらコンテキスト ID を切り離す
  */
 export function detachContextFromItemSafely(
   item: UnirkItem,
@@ -234,9 +225,7 @@ export function detachContextFromItemSafely(
   };
 }
 
-/**
- * デモデータ投入時に既存の `isWorkSafe` 設定を上書きせず、未存在コンテキストのみ補完対象として抽出する
- */
+/** デモデータ投入時に既存の `isWorkSafe` 設定を上書きせず、未存在コンテキストのみ補完対象として抽出する */
 export function selectDemoContextsToInsert(
   existingContexts: readonly UnirkContext[],
   demoContexts: readonly UnirkContext[],
@@ -247,9 +236,7 @@ export function selectDemoContextsToInsert(
     .map((ctx) => ({ ...ctx }));
 }
 
-/**
- * デモデータ投入時に既存タグの `visibility` 設定を上書きせず、未存在タグのみ補完対象として抽出する
- */
+/** デモデータ投入時に既存タグの `visibility` 設定を上書きせず、未存在タグのみ補完対象として抽出する */
 export function selectDemoTagsToInsert(
   existingTags: readonly UnirkTag[],
   demoTags: readonly UnirkTag[],
@@ -260,9 +247,7 @@ export function selectDemoTagsToInsert(
     .map((tag) => ({ ...tag }));
 }
 
-/**
- * デモデータ投入時に既存アイテムの上書きを防ぎ、未存在デモアイテムのみ補完対象として抽出する
- */
+/** デモデータ投入時に既存アイテムの上書きを防ぎ、未存在デモアイテムのみ補完対象として抽出する */
 export function selectDemoItemsToInsert(
   existingItems: readonly UnirkItem[],
   demoItems: readonly UnirkItem[],
@@ -310,9 +295,7 @@ export interface VisibilityScope {
   workModeEnabled: boolean;
 }
 
-/**
- * 仕事モードフィルタを必ず通した上で、種別・タグ・コンテキスト・全文検索条件に一致するアイテムを返す
- */
+/** 仕事モードフィルタを必ず通した上で、種別・タグ・コンテキスト・全文検索条件に一致するアイテムを返す */
 export function searchVisibleItems(
   items: readonly UnirkItem[],
   scope: VisibilityScope,
@@ -399,9 +382,7 @@ export function searchVisibleItems(
   });
 }
 
-/**
- * ローカル日付の `YYYY-MM-DD` 文字列を取得する
- */
+/** ローカル日付の `YYYY-MM-DD` 文字列を取得する */
 export function formatLocalDateIso(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -499,9 +480,7 @@ function isDueTodayOrOverdue(
   return dueDays !== null && dueDays - refDays <= 0;
 }
 
-/**
- * 仕事モードフィルタを通過したデータのみからダッシュボード用サマリーを構築する
- */
+/** 仕事モードフィルタを通過したデータのみからダッシュボード用サマリーを構築する */
 export function buildDashboardSummary(
   items: readonly UnirkItem[],
   scope: VisibilityScope,

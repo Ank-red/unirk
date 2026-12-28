@@ -7,12 +7,12 @@ import {
   toMonthlyYen,
   toYearlyYen,
 } from "../src/core/subscriptionCalc.ts";
-import { MAX_SAFE_YEN_AMOUNT } from "../src/core/validation.ts";
 import type {
   SubscriptionItem,
   TodoItem,
   UnirkItem,
 } from "../src/core/types.ts";
+import { MAX_SAFE_YEN_AMOUNT } from "../src/core/validation.ts";
 
 function makeSubscription(
   id: string,

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_ACCENT_COLOR,
-  MAX_SAFE_YEN_AMOUNT,
   isValidCalendarDateIso,
   isValidHexColor,
   isValidSafeAmountYen,
+  MAX_SAFE_YEN_AMOUNT,
   sanitizeExternalHttpUrl,
   sanitizeHexColor,
 } from "../src/core/validation.ts";

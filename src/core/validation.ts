@@ -41,16 +41,12 @@ const MS_PER_DAY = 86_400_000;
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const FORBIDDEN_SCHEME_RE = /^(?:javascript|data|vbscript|file|blob):/i;
 
-/**
- * 文字列が厳格な 6 桁 HEX カラー（`#RRGGBB`）かを判定する
- */
+/** 文字列が厳格な 6 桁 HEX カラー（`#RRGGBB`）かを判定する */
 export function isValidHexColor(value: unknown): value is string {
   return typeof value === "string" && HEX_COLOR_PATTERN.test(value);
 }
 
-/**
- * HEX カラー文字列をトリム検証し、不正値の場合はフォールバック色へ置換する
- */
+/** HEX カラー文字列をトリム検証し、不正値の場合はフォールバック色へ置換する */
 export function sanitizeHexColor(
   value: unknown,
   fallback: string = DEFAULT_ACCENT_COLOR,
@@ -66,7 +62,8 @@ export function sanitizeHexColor(
 }
 
 /**
- * 文字列が危険な URI スキーム（`javascript:` / `data:` / `vbscript:` / `file:` / `blob:`）で始まるか判定する
+ * 文字列が危険な URI スキーム（`javascript:` / `data:` / `vbscript:` / `file:` /
+ * `blob:`）で始まるか判定する
  */
 export function hasForbiddenUrlScheme(raw: string): boolean {
   const compact = raw.replace(/[\u0000-\u0020\u007f]+/g, "");
@@ -104,9 +101,7 @@ export function sanitizeExternalHttpUrl(raw: unknown): string | null {
   }
 }
 
-/**
- * 金額（円）が `0 <= v <= MAX_SAFE_YEN_AMOUNT` の有限安全数値かを判定する
- */
+/** 金額（円）が `0 <= v <= MAX_SAFE_YEN_AMOUNT` の有限安全数値かを判定する */
 export function isValidSafeAmountYen(value: unknown): value is number {
   return (
     typeof value === "number" &&
@@ -116,10 +111,7 @@ export function isValidSafeAmountYen(value: unknown): value is number {
   );
 }
 
-/**
- * `YYYY-MM-DD` 形式かつ実在するグレゴリオ暦日付（`2026-02-30` 等を拒否）かを判定し、
- * 有効なら UTC エポック日数を返す
- */
+/** `YYYY-MM-DD` 形式かつ実在するグレゴリオ暦日付（`2026-02-30` 等を拒否）かを判定し、 有効なら UTC エポック日数を返す */
 export function parseCalendarDateDaysUtc(dateStr: unknown): number | null {
   if (typeof dateStr !== "string") {
     return null;
@@ -146,16 +138,12 @@ export function parseCalendarDateDaysUtc(dateStr: unknown): number | null {
   return Math.floor(ms / MS_PER_DAY);
 }
 
-/**
- * 文字列が `YYYY-MM-DD` 形式の実在カレンダー日付かを判定する
- */
+/** 文字列が `YYYY-MM-DD` 形式の実在カレンダー日付かを判定する */
 export function isValidCalendarDateIso(value: unknown): value is string {
   return parseCalendarDateDaysUtc(value) !== null;
 }
 
-/**
- * UTC エポック日数から `YYYY-MM-DD` 文字列を生成する
- */
+/** UTC エポック日数から `YYYY-MM-DD` 文字列を生成する */
 export function formatCalendarDateFromUtcDays(utcDays: number): string {
   const date = new Date(utcDays * MS_PER_DAY);
   const year = String(date.getUTCFullYear()).padStart(4, "0");
@@ -164,9 +152,7 @@ export function formatCalendarDateFromUtcDays(utcDays: number): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * プロトタイプ汚染キー（`__proto__` / `constructor` / `prototype`）を持たないプレーンレコードか判定する
- */
+/** プロトタイプ汚染キー（`__proto__` / `constructor` / `prototype`）を持たないプレーンレコードか判定する */
 export function isSafePlainRecord(
   value: unknown,
 ): value is Record<string, unknown> {
@@ -181,9 +167,7 @@ export function isSafePlainRecord(
   return true;
 }
 
-/**
- * 入力オブジェクト配下にプロトタイプ汚染キーが含まれていないか再帰検査する
- */
+/** 入力オブジェクト配下にプロトタイプ汚染キーが含まれていないか再帰検査する */
 export function containsPrototypePollutionKey(
   value: unknown,
   depth = 0,

@@ -321,11 +321,11 @@
 
 <style>
   .unirk-color-dot {
+    display: inline-block;
+    flex-shrink: 0;
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 999px;
-    display: inline-block;
-    flex-shrink: 0;
   }
 
   .unirk-changelog-list {

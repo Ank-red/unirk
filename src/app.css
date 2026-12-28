@@ -37,10 +37,10 @@ html.reduced-motion::view-transition-new(*) {
 html.reduced-motion *,
 html.reduced-motion *::before,
 html.reduced-motion *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
 }
 
 .unirk-minw0 {
@@ -56,8 +56,8 @@ html.reduced-motion *::after {
 .unirk-readme-content {
   font-size: 0.92rem;
   line-height: 1.7;
-  color: var(--on-surface);
   overflow-wrap: anywhere;
+  color: var(--on-surface);
 }
 
 .unirk-readme-content h1,
@@ -76,16 +76,16 @@ html.reduced-motion *::after {
 
 .unirk-readme-content ul,
 .unirk-readme-content ol {
-  padding-left: 1.4rem;
   margin: 0.5rem 0;
+  padding-left: 1.4rem;
 }
 
 .unirk-readme-content pre {
-  overflow-x: auto;
   padding: 0.75rem;
-  border-radius: 8px;
-  background-color: var(--surface-container-highest);
+  overflow-x: auto;
   font-size: 0.82rem;
+  background-color: var(--surface-container-highest);
+  border-radius: 8px;
 }
 
 .unirk-readme-content code {
@@ -96,16 +96,16 @@ html.reduced-motion *::after {
 .unirk-readme-content table {
   display: block;
   max-width: 100%;
+  margin: 0.75rem 0;
   overflow-x: auto;
   border-collapse: collapse;
-  margin: 0.75rem 0;
 }
 
 .unirk-readme-content th,
 .unirk-readme-content td {
-  border: 1px solid var(--outline-variant);
   padding: 0.4rem 0.65rem;
   text-align: left;
+  border: 1px solid var(--outline-variant);
 }
 
 .unirk-readme-content img {

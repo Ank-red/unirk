@@ -14,9 +14,7 @@ const BILLING_CYCLE_LABELS: Record<BillingCycle, string> = {
   weekly: "週額",
 };
 
-/**
- * アイテムが完了・購入済・訪問済・停止済などの「完了側」状態か判定する
- */
+/** アイテムが完了・購入済・訪問済・停止済などの「完了側」状態か判定する */
 export function isItemSettled(item: UnirkItem): boolean {
   switch (item.kind) {
     case "todo":
@@ -32,9 +30,7 @@ export function isItemSettled(item: UnirkItem): boolean {
   }
 }
 
-/**
- * ワンタップ主アクションボタンの表示ラベルを返す
- */
+/** ワンタップ主アクションボタンの表示ラベルを返す */
 export function getPrimaryActionLabel(item: UnirkItem): string {
   switch (item.kind) {
     case "todo":
@@ -75,9 +71,7 @@ const IDEA_STATUS_BADGE_LABELS = {
   archived: "保管済み",
 } as const;
 
-/**
- * 種別固有メタデータの簡潔な要約行リストを生成する
- */
+/** 種別固有メタデータの簡潔な要約行リストを生成する */
 export function getItemMetaBadges(
   item: UnirkItem,
   referenceDateIso: string = formatLocalDateIso(),

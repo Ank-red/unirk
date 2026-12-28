@@ -15,9 +15,7 @@ import {
 const WEEKS_PER_YEAR = 52;
 const MONTHS_PER_YEAR = 12;
 
-/**
- * 金額を `0 <= v <= MAX_SAFE_YEN_AMOUNT` の有限安全数値へ正規化する
- */
+/** 金額を `0 <= v <= MAX_SAFE_YEN_AMOUNT` の有限安全数値へ正規化する */
 function sanitizeAmount(amountYen: number): number {
   if (!Number.isFinite(amountYen) || amountYen < 0) {
     return 0;
@@ -25,9 +23,7 @@ function sanitizeAmount(amountYen: number): number {
   return Math.min(amountYen, MAX_SAFE_YEN_AMOUNT);
 }
 
-/**
- * 指定された請求サイクルの金額を月額換算（円）へ変換する
- */
+/** 指定された請求サイクルの金額を月額換算（円）へ変換する */
 export function toMonthlyYen(
   amountYen: number,
   billingCycle: BillingCycle,
@@ -43,9 +39,7 @@ export function toMonthlyYen(
   }
 }
 
-/**
- * 指定された請求サイクルの金額を年額換算（円）へ変換する
- */
+/** 指定された請求サイクルの金額を年額換算（円）へ変換する */
 export function toYearlyYen(
   amountYen: number,
   billingCycle: BillingCycle,
@@ -61,9 +55,7 @@ export function toYearlyYen(
   }
 }
 
-/**
- * 有効かつ未アーカイブのサブスクリプションアイテム群から月額・年額合計を算出する
- */
+/** 有効かつ未アーカイブのサブスクリプションアイテム群から月額・年額合計を算出する */
 export function calculateSubscriptionTotals(
   items: readonly UnirkItem[],
 ): SubscriptionTotals {
@@ -87,9 +79,7 @@ export function calculateSubscriptionTotals(
   };
 }
 
-/**
- * 指定された年月へ日数を月末クランプしながら加算し、`YYYY-MM-DD` を生成する
- */
+/** 指定された年月へ日数を月末クランプしながら加算し、`YYYY-MM-DD` を生成する */
 function buildClampedIsoDate(year: number, month: number, day: number): string {
   const totalMonths = year * 12 + (month - 1);
   const targetYear = Math.floor(totalMonths / 12);
@@ -100,8 +90,8 @@ function buildClampedIsoDate(year: number, month: number, day: number): string {
 }
 
 /**
- * 過去日になったサブスク次回請求日（`nextBillingDate`）を、
- * 請求サイクル（週額 / 月額 / 年額）に従って基準日以降（`>= referenceDateIso`）へ O(1) 自動ロールオーバーする
+ * 過去日になったサブスク次回請求日（`nextBillingDate`）を、 請求サイクル（週額 / 月額 / 年額）に従って基準日以降（`>=
+ * referenceDateIso`）へ O(1) 自動ロールオーバーする
  *
  * 日付形式が不正な場合は `null` を返す。
  */
@@ -178,9 +168,7 @@ export function rolloverSubscriptionBillingDate(
   return candidate;
 }
 
-/**
- * サブスクリプションの実効次回請求日（契約中なら基準日以降へ自動ロールオーバー済み）を返す
- */
+/** サブスクリプションの実効次回請求日（契約中なら基準日以降へ自動ロールオーバー済み）を返す */
 export function getEffectiveNextBillingDate(
   meta: Pick<SubscriptionMeta, "active" | "billingCycle" | "nextBillingDate">,
   referenceDateIso: string,
@@ -203,9 +191,7 @@ export function getEffectiveNextBillingDate(
   );
 }
 
-/**
- * 金額を日本円表記（例: `¥1,200`）へフォーマットする
- */
+/** 金額を日本円表記（例: `¥1,200`）へフォーマットする */
 export function formatYen(amountYen: number): string {
   const safe = Number.isFinite(amountYen) ? Math.round(amountYen) : 0;
   return `¥${safe.toLocaleString("ja-JP")}`;

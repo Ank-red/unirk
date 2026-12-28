@@ -1,6 +1,6 @@
 <!-- 設定画面：コンテキスト管理・タグ管理カード -->
 <script lang="ts">
-  import { VISIBILITY_LEVELS, VISIBILITY_LABELS } from "../core/types.ts";
+  import { VISIBILITY_LABELS, VISIBILITY_LEVELS } from "../core/types.ts";
   import type { VisibilityLevel } from "../core/types.ts";
   import { sanitizeHexColor } from "../core/validation.ts";
   import { unirkState } from "../states/unirkState.svelte.ts";
@@ -262,17 +262,17 @@
 
 <style>
   .unirk-color-dot {
+    display: inline-block;
+    flex-shrink: 0;
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 999px;
-    display: inline-block;
-    flex-shrink: 0;
   }
 
   .unirk-tag-chip {
+    flex-wrap: wrap;
     height: auto;
     min-height: 2rem;
-    flex-wrap: wrap;
     padding-block: 0.2rem;
   }
 </style>

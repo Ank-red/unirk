@@ -5,7 +5,10 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import packageJson from "./package.json" with { type: "json" };
 
-export default defineConfig(() => ({
+export default defineConfig({
+  css: {
+    transformer: "lightningcss",
+  },
   plugins: [
     beerCssFontSanitizerPlugin(),
     svelte(),
@@ -79,4 +82,4 @@ export default defineConfig(() => ({
   server: {
     port: 5173,
   },
-}));
+});

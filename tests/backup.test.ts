@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import { types } from "node:util";
+import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import {
   createBackupPayload,
   parseAndValidateBackup,
