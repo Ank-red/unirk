@@ -34,9 +34,7 @@ export type UnirkDatabase = Dexie & {
   securityStates: EntityTable<WorkModePinLockoutState, "id">;
 };
 
-/**
- * UNIRK の IndexedDB（Dexie `"unirk-db"` v2）を生成・定義する
- */
+/** UNIRK の IndexedDB（Dexie `"unirk-db"` v2）を生成・定義する */
 function createUnirkDatabase(name = "unirk-db"): UnirkDatabase {
   const database = new Dexie(name) as UnirkDatabase;
   database.version(1).stores({
@@ -90,8 +88,9 @@ function clonePlainInternal<T>(value: T, seen: WeakMap<object, unknown>): T {
   }
   const copy: Record<string, unknown> = {};
   seen.set(obj, copy);
-  for (const key of Object.keys(value as Record<string, unknown>)) {
-    const entry = (value as Record<string, unknown>)[key];
+  const record = obj as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    const entry = record[key];
     if (entry !== undefined) {
       copy[key] = clonePlainInternal(entry, seen);
     }
@@ -100,9 +99,8 @@ function clonePlainInternal<T>(value: T, seen: WeakMap<object, unknown>): T {
 }
 
 /**
- * Svelte 5 の `$state` Proxy やネスト Proxy を含むオブジェクトを、
- * `JSON.parse(JSON.stringify)` による `NaN` → `null` 変質を起こさずに
- * IndexedDB / `structuredClone` 安全なプレーンオブジェクトへ複製する
+ * Svelte 5 の `$state` Proxy やネスト Proxy を含むオブジェクトを、 `JSON.parse(JSON.stringify)`
+ * による `NaN` → `null` 変質を起こさずに IndexedDB / `structuredClone` 安全なプレーンオブジェクトへ複製する
  */
 export function clonePlain<T>(value: T): T {
   const plain = clonePlainInternal(value, new WeakMap<object, unknown>());
@@ -131,9 +129,7 @@ function sanitizeSettingsRecord(settings: UnirkSettings): UnirkSettings {
   };
 }
 
-/**
- * IndexedDB を初期化（必要時のみプリセットシード）し、全テーブルを一括取得する
- */
+/** IndexedDB を初期化（必要時のみプリセットシード）し、全テーブルを一括取得する */
 export async function initializeAndLoadStore(
   db: UnirkDatabase = unirkDb,
 ): Promise<LoadedUnirkStore> {
@@ -196,9 +192,8 @@ export async function upsertTag(
 /**
  * タグを削除し、参照中アイテムの `tags` 配列から該当 ID を切り離す
  *
- * 非仕事タグ（`visibility !== "work"`）削除時は、隠蔽条件解除による
- * 仕事モード可視への意図しない昇格を防ぐため、該当アイテムの `visibility` を
- * `"personal"` へ自動降格する。
+ * 非仕事タグ（`visibility !== "work"`）削除時は、隠蔽条件解除による 仕事モード可視への意図しない昇格を防ぐため、該当アイテムの
+ * `visibility` を `"personal"` へ自動降格する。
  */
 export async function deleteTagAndDetach(
   tagId: string,
@@ -240,8 +235,7 @@ export async function upsertContext(
  * コンテキストを削除し、参照中アイテムの `contextIds` 配列から該当 ID を切り離す
  *
  * 非仕事安全コンテキスト（`isWorkSafe === false`）削除時は、隠蔽条件解除による
- * 仕事モード可視への意図しない昇格を防ぐため、該当アイテムの `visibility` を
- * `"personal"` へ自動降格する。
+ * 仕事モード可視への意図しない昇格を防ぐため、該当アイテムの `visibility` を `"personal"` へ自動降格する。
  */
 export async function deleteContextAndDetach(
   contextId: string,
@@ -308,9 +302,7 @@ export async function clearWorkModePinLockout(
   await db.securityStates.delete(WORK_MODE_PIN_LOCKOUT_RECORD_ID);
 }
 
-/**
- * 検証済みバックアップペイロードを単一トランザクションでアトミック復元する
- */
+/** 検証済みバックアップペイロードを単一トランザクションでアトミック復元する */
 export async function restoreBackupAtomically(
   payload: UnirkBackupPayload,
   db: UnirkDatabase = unirkDb,
@@ -340,8 +332,8 @@ export async function restoreBackupAtomically(
 /**
  * デモサンプルデータを既存データと安全にマージ投入する
  *
- * 既存のコンテキスト（特にユーザーが `isWorkSafe = false` へ変更済みのもの）、
- * 既存タグの `visibility`、既存アイテムは一切上書きせず、未存在 ID のみ補完投入する。
+ * 既存のコンテキスト（特にユーザーが `isWorkSafe = false` へ変更済みのもの）、 既存タグの
+ * `visibility`、既存アイテムは一切上書きせず、未存在 ID のみ補完投入する。
  */
 export async function seedDemoDatasetToDb(
   dataset: {
@@ -385,9 +377,7 @@ export async function seedDemoDatasetToDb(
   });
 }
 
-/**
- * すべてのアイテム・タグを削除し、コンテキストと設定を初期状態へ戻す
- */
+/** すべてのアイテム・タグを削除し、コンテキストと設定を初期状態へ戻す */
 export async function resetAllDataToInitial(
   workModeEnabled: boolean,
   db: UnirkDatabase = unirkDb,

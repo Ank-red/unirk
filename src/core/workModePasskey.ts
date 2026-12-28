@@ -50,8 +50,8 @@ function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
 /**
  * 現在の実行ホスト名に応じて WebAuthn RP ID を解決する
  *
- * `ank.red` および `*.ank.red` では既定の `"ank.red"` を使用し、
- * `localhost` 等の開発・プレビュー環境では現在ホスト名を返す。
+ * `ank.red` および `*.ank.red` では既定の `"ank.red"` を使用し、 `localhost`
+ * 等の開発・プレビュー環境では現在ホスト名を返す。
  */
 export function resolvePasskeyRpId(hostname?: string): string {
   const rawHost =
@@ -81,9 +81,7 @@ export function isWebAuthnAvailable(): boolean {
   );
 }
 
-/**
- * 仕事モード解除保護用の `ank.red` 共通パスキーをブラウザで新規登録する
- */
+/** 仕事モード解除保護用の `ank.red` 共通パスキーをブラウザで新規登録する */
 export async function registerAnkredPasskey(
   options: {
     rpId?: string;
@@ -139,9 +137,7 @@ export async function registerAnkredPasskey(
   return meta;
 }
 
-/**
- * 登録済みパスキーでユーザー本人確認（仕事モード解除保護用）を実行する
- */
+/** 登録済みパスキーでユーザー本人確認（仕事モード解除保護用）を実行する */
 export async function verifyAnkredPasskeyAssertion(
   credentialId: string,
   rpId: string = resolvePasskeyRpId(),

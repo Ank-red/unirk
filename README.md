@@ -54,10 +54,8 @@
 
 開発環境のセットアップ、ビルド・検証コマンド、セキュリティ不変条件、PR・リリース手順は開発者向けドキュメントを参照してください。
 
-- [開発ガイド（README/DEVELOPMENT.md）](./README/DEVELOPMENT.md)
-- [固有コーディング規約（README/CODING_STANDARDS.md）](./README/CODING_STANDARDS.md)
+- [開発規約・検証ゲート（AGENTS.md）](./AGENTS.md)
 - [更新履歴（README/CHANGELOG.md）](./README/CHANGELOG.md)
-- [エージェント運用ルール（AGENTS.md）](./AGENTS.md)
 
 ---
 

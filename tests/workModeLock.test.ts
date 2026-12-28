@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  WORK_MODE_PIN_DEFAULT_ITERATIONS,
-  WORK_MODE_PIN_DERIVED_BYTES,
-  WORK_MODE_PIN_LOCKOUT_DURATION_MS,
-  WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
-  WORK_MODE_PIN_SALT_BYTES,
   createInitialPinLockoutState,
   createWorkModePinRecord,
   decodeBase64Flexible,
@@ -18,6 +13,11 @@ import {
   validateWorkModePinFormat,
   validateWorkModeUnlockConfig,
   verifyWorkModePin,
+  WORK_MODE_PIN_DEFAULT_ITERATIONS,
+  WORK_MODE_PIN_DERIVED_BYTES,
+  WORK_MODE_PIN_LOCKOUT_DURATION_MS,
+  WORK_MODE_PIN_MAX_FAILED_ATTEMPTS,
+  WORK_MODE_PIN_SALT_BYTES,
 } from "../src/core/workModeLock.ts";
 
 describe("仕事モード解除保護 (workModeLock)", () => {

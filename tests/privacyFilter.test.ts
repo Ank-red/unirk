@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  WORK_MODE_STORAGE_KEY,
   buildDashboardSummary,
   detachContextFromItemSafely,
   detachTagFromItemSafely,
@@ -12,6 +11,7 @@ import {
   readWorkModeCache,
   searchVisibleItems,
   selectDemoContextsToInsert,
+  WORK_MODE_STORAGE_KEY,
   writeWorkModeCache,
 } from "../src/core/privacyFilter.ts";
 import type { UnirkContext, UnirkItem, UnirkTag } from "../src/core/types.ts";

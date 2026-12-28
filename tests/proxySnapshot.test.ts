@@ -1,4 +1,4 @@
-/** structuredClone Proxy トラップ（$state.snapshot() 漏れ検出）回帰テスト */
+/** StructuredClone Proxy トラップ（$state.snapshot() 漏れ検出）回帰テスト */
 
 import { describe, expect, it } from "bun:test";
 import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";

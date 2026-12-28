@@ -2,10 +2,11 @@
  * 仕事モード解除保護（任意 PIN / 登録済み ank.red パスキー）純粋暗号・検証モジュール
  *
  * 【セキュリティ不変条件】
+ *
  * - 仕事モード ON（緊急秘匿）は常に認証なし・ワンストロークで即座に発動させる。
  * - 仕事モード OFF（秘匿解除）のみ、本設定が有効な場合に PIN またはパスキー検証を要求する。
- * - PIN は Web Crypto API の PBKDF2-HMAC-SHA-256（16B ソルト・210,000 反復）でハッシュ保存し、
- *   平文 PIN は一切永続化しない。検証時は定数時間比較を行う。
+ * - PIN は Web Crypto API の PBKDF2-HMAC-SHA-256（16B ソルト・210,000 反復）でハッシュ保存し、 平文
+ *   PIN は一切永続化しない。検証時は定数時間比較を行う。
  */
 
 import {
@@ -74,9 +75,7 @@ export function decodeBase64Flexible(encoded: string): Uint8Array | null {
   }
 }
 
-/**
- * PBKDF2 反復回数が許容範囲（210,000〜600,000 の整数）内かを判定する
- */
+/** PBKDF2 反復回数が許容範囲（210,000〜600,000 の整数）内かを判定する */
 function isValidWorkModePinIterations(
   iterations: unknown,
 ): iterations is number {
@@ -88,9 +87,7 @@ function isValidWorkModePinIterations(
   );
 }
 
-/**
- * PIN 入力文字列の形式を検証する（問題なければ `null`、不備があればエラーメッセージ）
- */
+/** PIN 入力文字列の形式を検証する（問題なければ `null`、不備があればエラーメッセージ） */
 export function validateWorkModePinFormat(pin: string): string | null {
   if (typeof pin !== "string") {
     return "PIN を入力してください。";
@@ -118,9 +115,7 @@ async function derivePinHashBytes(
   });
 }
 
-/**
- * 新しい PIN から 16 バイトランダムソルトと PBKDF2-HMAC-SHA-256 ハッシュレコードを生成する
- */
+/** 新しい PIN から 16 バイトランダムソルトと PBKDF2-HMAC-SHA-256 ハッシュレコードを生成する */
 export async function createWorkModePinRecord(
   pin: string,
   iterations: number = WORK_MODE_PIN_DEFAULT_ITERATIONS,
@@ -146,9 +141,7 @@ export async function createWorkModePinRecord(
   };
 }
 
-/**
- * 入力された PIN を保存済みハッシュレコードと定数時間比較で検証する
- */
+/** 入力された PIN を保存済みハッシュレコードと定数時間比較で検証する */
 export async function verifyWorkModePin(
   pin: string,
   config?: Partial<WorkModeUnlockProtection> | null,
@@ -187,9 +180,7 @@ export async function verifyWorkModePin(
   }
 }
 
-/**
- * 有効な PIN ハッシュレコードが設定済みか判定する
- */
+/** 有効な PIN ハッシュレコードが設定済みか判定する */
 export function hasConfiguredWorkModePin(
   config?: WorkModeUnlockProtection | null,
 ): boolean {
@@ -213,9 +204,7 @@ export function hasConfiguredWorkModePin(
   );
 }
 
-/**
- * 有効なパスキー解除設定が構成済みか判定する
- */
+/** 有効なパスキー解除設定が構成済みか判定する */
 export function hasConfiguredWorkModePasskey(
   config?: WorkModeUnlockProtection | null,
 ): boolean {
@@ -232,9 +221,7 @@ export function hasConfiguredWorkModePasskey(
   return credBytes !== null && credBytes.byteLength > 0;
 }
 
-/**
- * 現在、仕事モード解除（OFF）時に認証確認が必要かを判定する
- */
+/** 現在、仕事モード解除（OFF）時に認証確認が必要かを判定する */
 export function isWorkModeUnlockProtected(
   config?: WorkModeUnlockProtection | null,
 ): boolean {
@@ -246,25 +233,10 @@ export function isWorkModeUnlockProtected(
   );
 }
 
-/**
- * バックアップや外部入力の `workModeUnlock` フィールドを厳格検証・正規化する
- *
- * 問題があればエラーメッセージを文字列で返す。
- */
-export function validateWorkModeUnlockConfig(
-  raw: unknown,
-): WorkModeUnlockProtection | string {
-  if (!isSafePlainRecord(raw)) {
-    return "settings.workModeUnlock がオブジェクトではありません。";
-  }
-  if (
-    typeof raw.enabled !== "boolean" ||
-    typeof raw.pinEnabled !== "boolean" ||
-    typeof raw.passkeyEnabled !== "boolean"
-  ) {
-    return "settings.workModeUnlock のフラグが不正です。";
-  }
-
+function validateUnlockPinFields(
+  raw: Record<string, unknown>,
+  pinEnabled: boolean,
+): { pinHash?: string; pinSalt?: string; pinIterations?: number } | string {
   let pinHash: string | undefined;
   let pinSalt: string | undefined;
   let pinIterations: number | undefined;
@@ -296,10 +268,17 @@ export function validateWorkModeUnlockConfig(
     pinIterations = raw.pinIterations;
   }
 
-  if (raw.pinEnabled && (!pinHash || !pinSalt || !pinIterations)) {
+  if (pinEnabled && (!pinHash || !pinSalt || !pinIterations)) {
     return "settings.workModeUnlock.pinEnabled が有効ですが PIN ハッシュが不足しています。";
   }
 
+  return { pinHash, pinSalt, pinIterations };
+}
+
+function validateUnlockPasskeyFields(
+  raw: Record<string, unknown>,
+  passkeyEnabled: boolean,
+): { passkeyCredentialId?: string; passkeyRpId?: string } | string {
   let passkeyCredentialId: string | undefined;
   let passkeyRpId: string | undefined;
 
@@ -324,19 +303,57 @@ export function validateWorkModeUnlockConfig(
     passkeyRpId = raw.passkeyRpId.trim();
   }
 
-  if (raw.passkeyEnabled && !passkeyCredentialId) {
+  if (passkeyEnabled && !passkeyCredentialId) {
     return "settings.workModeUnlock.passkeyEnabled が有効ですが passkeyCredentialId が不足しています。";
+  }
+
+  return { passkeyCredentialId, passkeyRpId };
+}
+
+/**
+ * バックアップや外部入力の `workModeUnlock` フィールドを厳格検証・正規化する
+ *
+ * 問題があればエラーメッセージを文字列で返す。
+ */
+export function validateWorkModeUnlockConfig(
+  raw: unknown,
+): WorkModeUnlockProtection | string {
+  if (!isSafePlainRecord(raw)) {
+    return "settings.workModeUnlock がオブジェクトではありません。";
+  }
+  if (
+    typeof raw.enabled !== "boolean" ||
+    typeof raw.pinEnabled !== "boolean" ||
+    typeof raw.passkeyEnabled !== "boolean"
+  ) {
+    return "settings.workModeUnlock のフラグが不正です。";
+  }
+
+  const pinFields = validateUnlockPinFields(raw, raw.pinEnabled);
+  if (typeof pinFields === "string") {
+    return pinFields;
+  }
+
+  const passkeyFields = validateUnlockPasskeyFields(raw, raw.passkeyEnabled);
+  if (typeof passkeyFields === "string") {
+    return passkeyFields;
   }
 
   return {
     enabled: raw.enabled,
     pinEnabled: raw.pinEnabled,
-    ...(pinHash ? { pinHash } : {}),
-    ...(pinSalt ? { pinSalt } : {}),
-    ...(pinIterations !== undefined ? { pinIterations } : {}),
+    ...(pinFields.pinHash ? { pinHash: pinFields.pinHash } : {}),
+    ...(pinFields.pinSalt ? { pinSalt: pinFields.pinSalt } : {}),
+    ...(pinFields.pinIterations !== undefined
+      ? { pinIterations: pinFields.pinIterations }
+      : {}),
     passkeyEnabled: raw.passkeyEnabled,
-    ...(passkeyCredentialId ? { passkeyCredentialId } : {}),
-    ...(passkeyRpId ? { passkeyRpId } : {}),
+    ...(passkeyFields.passkeyCredentialId
+      ? { passkeyCredentialId: passkeyFields.passkeyCredentialId }
+      : {}),
+    ...(passkeyFields.passkeyRpId
+      ? { passkeyRpId: passkeyFields.passkeyRpId }
+      : {}),
   };
 }
 
@@ -348,9 +365,7 @@ export interface WorkModePinFailureResult {
   remainingSeconds: number;
 }
 
-/**
- * 初期（未ロック・失敗回数 0）の PIN ロックアウト状態を生成する
- */
+/** 初期（未ロック・失敗回数 0）の PIN ロックアウト状態を生成する */
 export function createInitialPinLockoutState(
   nowMs: number = Date.now(),
 ): WorkModePinLockoutState {
@@ -366,8 +381,7 @@ export function createInitialPinLockoutState(
 /**
  * IndexedDB 等から読み込んだ PIN ロックアウト状態を安全に正規化する
  *
- * ロックアウト期限切れ・不正データの場合は安全にリセット済み状態へ戻し、
- * 端末時計の巻き戻り等でロック期間が上限を超える場合は上限へクランプする。
+ * ロックアウト期限切れ・不正データの場合は安全にリセット済み状態へ戻し、 端末時計の巻き戻り等でロック期間が上限を超える場合は上限へクランプする。
  */
 export function normalizePinLockoutState(
   raw: unknown,
@@ -419,9 +433,7 @@ export function normalizePinLockoutState(
   };
 }
 
-/**
- * PIN ロックアウトの残り時間（ミリ秒）を返す（未ロックまたは期限切れ時は 0）
- */
+/** PIN ロックアウトの残り時間（ミリ秒）を返す（未ロックまたは期限切れ時は 0） */
 export function getWorkModePinLockoutRemainingMs(
   state?: WorkModePinLockoutState | null,
   nowMs: number = Date.now(),
@@ -437,9 +449,7 @@ export function getWorkModePinLockoutRemainingMs(
   return Math.max(0, state.lockedUntilMs - safeNow);
 }
 
-/**
- * 現在 PIN 検証がロックアウト中かを判定する
- */
+/** 現在 PIN 検証がロックアウト中かを判定する */
 export function isWorkModePinLockedOut(
   state?: WorkModePinLockoutState | null,
   nowMs: number = Date.now(),
@@ -447,9 +457,7 @@ export function isWorkModePinLockedOut(
   return getWorkModePinLockoutRemainingMs(state, nowMs) > 0;
 }
 
-/**
- * PIN ロックアウトの残り時間（秒・切り上げ）を返す（未ロック時は 0）
- */
+/** PIN ロックアウトの残り時間（秒・切り上げ）を返す（未ロック時は 0） */
 export function getWorkModePinLockoutRemainingSeconds(
   state?: WorkModePinLockoutState | null,
   nowMs: number = Date.now(),
@@ -458,9 +466,7 @@ export function getWorkModePinLockoutRemainingSeconds(
   return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
 }
 
-/**
- * PIN 検証失敗を 1 回記録し、5 回連続失敗で 60 秒間のロックアウト状態へ遷移させる
- */
+/** PIN 検証失敗を 1 回記録し、5 回連続失敗で 60 秒間のロックアウト状態へ遷移させる */
 export function recordWorkModePinFailure(
   current?: WorkModePinLockoutState | null,
   nowMs: number = Date.now(),
@@ -518,9 +524,7 @@ export function recordWorkModePinFailure(
   };
 }
 
-/**
- * PIN 認証成功・PIN 変更・初期化時にロックアウト状態をリセットする
- */
+/** PIN 認証成功・PIN 変更・初期化時にロックアウト状態をリセットする */
 export function resetWorkModePinLockout(
   nowMs: number = Date.now(),
 ): WorkModePinLockoutState {

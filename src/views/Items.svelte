@@ -6,9 +6,9 @@
     isItemSettled,
   } from "../core/itemDisplay.ts";
   import {
-    ITEM_KINDS,
     ITEM_KIND_ICONS,
     ITEM_KIND_LABELS,
+    ITEM_KINDS,
     VISIBILITY_LABELS,
   } from "../core/types.ts";
   import type { UnirkItem } from "../core/types.ts";
@@ -378,10 +378,10 @@
   }
 
   .unirk-tag-dot {
+    display: inline-block;
+    flex-shrink: 0;
     width: 0.55rem;
     height: 0.55rem;
     border-radius: 999px;
-    display: inline-block;
-    flex-shrink: 0;
   }
 </style>

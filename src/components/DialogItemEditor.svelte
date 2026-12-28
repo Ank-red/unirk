@@ -3,10 +3,10 @@
   import { createItemDraft, switchItemDraftKind } from "../core/itemDraft.ts";
   import type { ItemDraft } from "../core/itemDraft.ts";
   import {
-    ITEM_KINDS,
     ITEM_KIND_LABELS,
-    VISIBILITY_LEVELS,
+    ITEM_KINDS,
     VISIBILITY_LABELS,
+    VISIBILITY_LEVELS,
   } from "../core/types.ts";
   import type { ItemKind } from "../core/types.ts";
   import { sanitizeHexColor } from "../core/validation.ts";
@@ -527,9 +527,9 @@
   }
 
   .unirk-color-dot {
+    display: inline-block;
     width: 0.65rem;
     height: 0.65rem;
     border-radius: 999px;
-    display: inline-block;
   }
 </style>

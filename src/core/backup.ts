@@ -231,6 +231,46 @@ function validateIdeaMeta(raw: unknown): IdeaMeta | null {
   };
 }
 
+function buildValidatedItemByKind(
+  kind: ItemKind,
+  base: Omit<UnirkItem, "kind" | "meta">,
+  rawMeta: unknown,
+  index: number,
+): UnirkItem | string {
+  switch (kind) {
+    case "todo": {
+      const meta = validateTodoMeta(rawMeta);
+      return meta
+        ? { ...base, kind: "todo", meta }
+        : `items[${index}] の todo meta が不正です。`;
+    }
+    case "shopping": {
+      const meta = validateShoppingMeta(rawMeta);
+      return meta
+        ? { ...base, kind: "shopping", meta }
+        : `items[${index}] の shopping meta が不正です。`;
+    }
+    case "subscription": {
+      const meta = validateSubscriptionMeta(rawMeta);
+      return meta
+        ? { ...base, kind: "subscription", meta }
+        : `items[${index}] の subscription meta が不正です。`;
+    }
+    case "place": {
+      const meta = validatePlaceMeta(rawMeta);
+      return meta
+        ? { ...base, kind: "place", meta }
+        : `items[${index}] の place meta が不正です。`;
+    }
+    case "idea": {
+      const meta = validateIdeaMeta(rawMeta);
+      return meta
+        ? { ...base, kind: "idea", meta }
+        : `items[${index}] の idea meta が不正です。`;
+    }
+  }
+}
+
 function validateItem(raw: unknown, index: number): UnirkItem | string {
   if (!isSafePlainRecord(raw)) {
     return `items[${index}] がオブジェクトではありません。`;
@@ -264,33 +304,7 @@ function validateItem(raw: unknown, index: number): UnirkItem | string {
     updatedAt: raw.updatedAt,
   };
 
-  switch (raw.kind) {
-    case "todo": {
-      const meta = validateTodoMeta(raw.meta);
-      if (!meta) return `items[${index}] の todo meta が不正です。`;
-      return { ...base, kind: "todo", meta };
-    }
-    case "shopping": {
-      const meta = validateShoppingMeta(raw.meta);
-      if (!meta) return `items[${index}] の shopping meta が不正です。`;
-      return { ...base, kind: "shopping", meta };
-    }
-    case "subscription": {
-      const meta = validateSubscriptionMeta(raw.meta);
-      if (!meta) return `items[${index}] の subscription meta が不正です。`;
-      return { ...base, kind: "subscription", meta };
-    }
-    case "place": {
-      const meta = validatePlaceMeta(raw.meta);
-      if (!meta) return `items[${index}] の place meta が不正です。`;
-      return { ...base, kind: "place", meta };
-    }
-    case "idea": {
-      const meta = validateIdeaMeta(raw.meta);
-      if (!meta) return `items[${index}] の idea meta が不正です。`;
-      return { ...base, kind: "idea", meta };
-    }
-  }
+  return buildValidatedItemByKind(raw.kind, base, raw.meta, index);
 }
 
 function validateTag(raw: unknown, index: number): UnirkTag | string {
@@ -380,9 +394,7 @@ function validateSettings(raw: unknown): UnirkSettings | string {
   };
 }
 
-/**
- * 現在のアプリ状態から JSON バックアップ用ペイロードを構築する
- */
+/** 現在のアプリ状態から JSON バックアップ用ペイロードを構築する */
 export function createBackupPayload(
   data: {
     items: readonly UnirkItem[];
@@ -403,9 +415,7 @@ export function createBackupPayload(
   });
 }
 
-/**
- * 現在のアプリ状態を整形済み JSON 文字列へシリアライズする
- */
+/** 現在のアプリ状態を整形済み JSON 文字列へシリアライズする */
 export function serializeBackup(
   data: {
     items: readonly UnirkItem[];
@@ -418,11 +428,39 @@ export function serializeBackup(
   return JSON.stringify(createBackupPayload(data, exportedAt), null, 2);
 }
 
+function validateUniqueEntityList<T extends { id: string }>(
+  rawList: unknown,
+  maxCount: number,
+  label: string,
+  validator: (raw: unknown, index: number) => T | string,
+): T[] | string {
+  if (!Array.isArray(rawList)) {
+    return `${label} 配列が欠落しています。`;
+  }
+  if (rawList.length > maxCount) {
+    return `${label} の件数が上限（${maxCount} 件）を超えています。`;
+  }
+  const list: T[] = [];
+  const seenIds = new Set<string>();
+  for (let i = 0; i < rawList.length; i += 1) {
+    const res = validator(rawList[i], i);
+    if (typeof res === "string") {
+      return res;
+    }
+    if (seenIds.has(res.id)) {
+      return `${label} に重複 ID があります: ${res.id}`;
+    }
+    seenIds.add(res.id);
+    list.push(res);
+  }
+  return list;
+}
+
 /**
  * JSON 文字列を検証し、安全な UNIRK バックアップデータへパースする
  *
- * ファイルサイズ上限（16 MB）・件数上限・厳格 HEX カラー・安全な URL スキーム・
- * 実在カレンダー日付・金額上限をすべて検証し、1 項目でも不正なら復元を行わずエラーを返す。
+ * ファイルサイズ上限（16 MB）・件数上限・厳格 HEX カラー・安全な URL スキーム・ 実在カレンダー日付・金額上限をすべて検証し、1
+ * 項目でも不正なら復元を行わずエラーを返す。
  */
 export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   if (typeof rawJson !== "string") {
@@ -468,75 +506,34 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     return { ok: false, error: "exportedAt が欠落しています。" };
   }
 
-  if (!Array.isArray(parsed.contexts)) {
-    return { ok: false, error: "contexts 配列が欠落しています。" };
-  }
-  if (!Array.isArray(parsed.tags)) {
-    return { ok: false, error: "tags 配列が欠落しています。" };
-  }
-  if (!Array.isArray(parsed.items)) {
-    return { ok: false, error: "items 配列が欠落しています。" };
-  }
-
-  if (parsed.contexts.length > MAX_BACKUP_CONTEXTS) {
-    return {
-      ok: false,
-      error: `contexts の件数が上限（${MAX_BACKUP_CONTEXTS} 件）を超えています。`,
-    };
-  }
-  if (parsed.tags.length > MAX_BACKUP_TAGS) {
-    return {
-      ok: false,
-      error: `tags の件数が上限（${MAX_BACKUP_TAGS} 件）を超えています。`,
-    };
-  }
-  if (parsed.items.length > MAX_BACKUP_ITEMS) {
-    return {
-      ok: false,
-      error: `items の件数が上限（${MAX_BACKUP_ITEMS} 件）を超えています。`,
-    };
+  const contexts = validateUniqueEntityList(
+    parsed.contexts,
+    MAX_BACKUP_CONTEXTS,
+    "contexts",
+    validateContext,
+  );
+  if (typeof contexts === "string") {
+    return { ok: false, error: contexts };
   }
 
-  const contexts: UnirkContext[] = [];
-  const contextIds = new Set<string>();
-  for (let i = 0; i < parsed.contexts.length; i += 1) {
-    const res = validateContext(parsed.contexts[i], i);
-    if (typeof res === "string") {
-      return { ok: false, error: res };
-    }
-    if (contextIds.has(res.id)) {
-      return { ok: false, error: `contexts に重複 ID があります: ${res.id}` };
-    }
-    contextIds.add(res.id);
-    contexts.push(res);
+  const tags = validateUniqueEntityList(
+    parsed.tags,
+    MAX_BACKUP_TAGS,
+    "tags",
+    validateTag,
+  );
+  if (typeof tags === "string") {
+    return { ok: false, error: tags };
   }
 
-  const tags: UnirkTag[] = [];
-  const tagIds = new Set<string>();
-  for (let i = 0; i < parsed.tags.length; i += 1) {
-    const res = validateTag(parsed.tags[i], i);
-    if (typeof res === "string") {
-      return { ok: false, error: res };
-    }
-    if (tagIds.has(res.id)) {
-      return { ok: false, error: `tags に重複 ID があります: ${res.id}` };
-    }
-    tagIds.add(res.id);
-    tags.push(res);
-  }
-
-  const items: UnirkItem[] = [];
-  const itemIds = new Set<string>();
-  for (let i = 0; i < parsed.items.length; i += 1) {
-    const res = validateItem(parsed.items[i], i);
-    if (typeof res === "string") {
-      return { ok: false, error: res };
-    }
-    if (itemIds.has(res.id)) {
-      return { ok: false, error: `items に重複 ID があります: ${res.id}` };
-    }
-    itemIds.add(res.id);
-    items.push(res);
+  const items = validateUniqueEntityList(
+    parsed.items,
+    MAX_BACKUP_ITEMS,
+    "items",
+    validateItem,
+  );
+  if (typeof items === "string") {
+    return { ok: false, error: items };
   }
 
   const settingsRes = validateSettings(parsed.settings);

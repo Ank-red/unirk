@@ -249,9 +249,7 @@ function buildDemoPrivateItems(
   ];
 }
 
-/**
- * 仕事モード検証や使い勝手確認に使えるデモ用サンプルデータセットを生成する
- */
+/** 仕事モード検証や使い勝手確認に使えるデモ用サンプルデータセットを生成する */
 export function createDemoDataset(now: Date = new Date()): {
   contexts: UnirkContext[];
   tags: UnirkTag[];
