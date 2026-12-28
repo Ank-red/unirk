@@ -1,6 +1,6 @@
 {
   "name": "unirk",
-  "version": "1.0.0",
+  "version": "1.0.1-pre.1",
   "private": true,
   "description": "あらゆる個人情報を一元管理するローカルファースト・ライフ＆タスク管理 PWA",
   "homepage": "https://github.com/Ank-red/unirk",
