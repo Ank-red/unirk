@@ -59,17 +59,28 @@ export interface WorkModePinRecord {
 
 /** 標準 Base64 または Base64URL 文字列を Uint8Array へ安全にデコードする */
 export function decodeBase64Flexible(encoded: string): Uint8Array | null {
-  if (typeof encoded !== "string" || encoded.trim().length === 0) {
+  if (typeof encoded !== "string") {
     return null;
   }
-  const normalized = encoded.trim().replace(/-/g, "+").replace(/_/g, "/");
-  const paddingNeeded = (4 - (normalized.length % 4)) % 4;
-  const padded = `${normalized}${"=".repeat(paddingNeeded)}`;
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(padded)) {
+  const trimmed = encoded.trim();
+  if (trimmed.length === 0) {
     return null;
   }
+  const normalized = trimmed.replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
+    return null;
+  }
+  const unpadded = normalized.replace(/=+$/, "");
+  if (unpadded.length === 0 || unpadded.length % 4 === 1) {
+    return null;
+  }
+  const paddingLength = normalized.length - unpadded.length;
+  if (paddingLength > 0 && normalized.length % 4 !== 0) {
+    return null;
+  }
+  const normalizedBase64Url = unpadded.replace(/\+/g, "-").replace(/\//g, "_");
   try {
-    return base64UrlToBytes(encoded);
+    return base64UrlToBytes(normalizedBase64Url);
   } catch {
     return null;
   }

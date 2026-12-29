@@ -8,6 +8,7 @@
 import {
   FORBIDDEN_OBJECT_KEYS,
   isSafePlainRecord as isSafePlainRecordBase,
+  sanitizeExternalHttpUrl as sanitizeToolkitExternalHttpUrl,
 } from "@ankred/toolkit-dev/security";
 
 /** 既定のアクセントカラー */
@@ -38,7 +39,6 @@ export const MAX_BACKUP_TAGS = 2_000;
 export const MAX_BACKUP_CONTEXTS = 500;
 
 const MS_PER_DAY = 86_400_000;
-const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const FORBIDDEN_SCHEME_RE = /^(?:javascript|data|vbscript|file|blob):/i;
 
 /** 文字列が厳格な 6 桁 HEX カラー（`#RRGGBB`）かを判定する */
@@ -73,32 +73,11 @@ export function hasForbiddenUrlScheme(raw: string): boolean {
 /**
  * 外部 URL を検証し、安全な `http:` / `https:` URL のみを正規化して返す
  *
- * `javascript:` / `data:` / `vbscript:` / `file:` / `blob:` / プロトコル相対 URL や
- * 制御文字を含む入力はすべて `null` として拒否する。
+ * `javascript:` / `data:` / `vbscript:` / `file:` / `blob:` / プロトコル相対 URL、
+ * 制御文字や認証情報（ユーザー名・パスワード）を含む入力はすべて `null` として拒否する。
  */
 export function sanitizeExternalHttpUrl(raw: unknown): string | null {
-  if (typeof raw !== "string") {
-    return null;
-  }
-  const trimmed = raw.trim();
-  if (!trimmed || CONTROL_CHARS_RE.test(trimmed)) {
-    return null;
-  }
-  if (trimmed.startsWith("//") || hasForbiddenUrlScheme(trimmed)) {
-    return null;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return null;
-    }
-    if (!parsed.hostname) {
-      return null;
-    }
-    return parsed.href;
-  } catch {
-    return null;
-  }
+  return sanitizeToolkitExternalHttpUrl(raw) ?? null;
 }
 
 /** 金額（円）が `0 <= v <= MAX_SAFE_YEN_AMOUNT` の有限安全数値かを判定する */

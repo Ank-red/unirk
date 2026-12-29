@@ -1,6 +1,7 @@
 <!-- アプリルートシェル：タイトルバー・ヘッダー・画面切替・キーボード保護ショートカット -->
 <script lang="ts">
   import { BarTitle } from "@ankred/toolkit-ui/svelte";
+  import type { TitlebarAction, TitlebarBadge } from "@ankred/toolkit-ui/types";
   import { onMount } from "svelte";
   import BarHeader from "./components/BarHeader.svelte";
   import DialogItemEditor from "./components/DialogItemEditor.svelte";
@@ -9,6 +10,48 @@
   import Dashboard from "./views/Dashboard.svelte";
   import Items from "./views/Items.svelte";
   import Settings from "./views/Settings.svelte";
+
+  const titlebarBadges = $derived<readonly TitlebarBadge[]>(
+    unirkState.workModeEnabled
+      ? [
+          {
+            id: "work-mode-active",
+            label: "仕事保護 ON",
+            icon: "verified_user",
+            tone: "primary",
+          },
+        ]
+      : [],
+  );
+
+  const titlebarActions = $derived<readonly TitlebarAction[]>([
+    {
+      id: "toggle-work-mode",
+      icon: unirkState.workModeEnabled ? "lock" : "lock_open",
+      label: unirkState.workModeEnabled ? "仕事 ON" : "仕事 OFF",
+      variant: "chip",
+      tone: unirkState.workModeEnabled ? "primary" : "neutral",
+      active: unirkState.workModeEnabled,
+      title: "仕事モードの切り替え (Alt+W)",
+      ariaLabel: unirkState.workModeEnabled
+        ? "仕事モードを OFF にする (Alt+W)"
+        : "仕事モードを ON にする (Alt+W)",
+      onClick: () => void unirkState.requestToggleWorkMode(),
+    },
+    {
+      id: "create-item",
+      icon: "add",
+      label: "追加",
+      variant: "chip",
+      tone: "secondary",
+      title: "新しいアイテムを追加",
+      ariaLabel: "新しいアイテムを追加",
+      onClick: () =>
+        unirkState.openCreateDialog(
+          unirkState.selectedKind === "all" ? "todo" : unirkState.selectedKind,
+        ),
+    },
+  ]);
 
   onMount(() => {
     void unirkState.init();
@@ -79,7 +122,13 @@
   version={__APP_VERSION__}
   icon={unirkState.workModeEnabled ? "shield_lock" : "layers"}
   titleAlign="left"
-  visibility="auto"
+  visibility="always"
+  position="sticky"
+  badges={titlebarBadges}
+  actions={titlebarActions}
+  showThemeToggle={true}
+  themeMode={unirkState.settings.themeMode}
+  onToggleTheme={() => void unirkState.cycleThemeMode()}
   syncBeerCssTop={true}
 />
 
