@@ -79,31 +79,33 @@ function validateTodoMeta(raw: unknown): TodoMeta | null {
   if (!isSafePlainRecord(raw)) {
     return null;
   }
+  const status = raw["status"];
+  const priority = raw["priority"];
+  const dueDate = raw["dueDate"];
+  const estimateMinutes = raw["estimateMinutes"];
   if (
-    !isInEnum(raw.status, TODO_STATUSES) ||
-    !isInEnum(raw.priority, TODO_PRIORITIES) ||
-    !isOptionalString(raw.dueDate) ||
-    !isOptionalFiniteNumber(raw.estimateMinutes)
+    !isInEnum(status, TODO_STATUSES) ||
+    !isInEnum(priority, TODO_PRIORITIES) ||
+    !isOptionalString(dueDate) ||
+    !isOptionalFiniteNumber(estimateMinutes)
   ) {
     return null;
   }
   if (
-    raw.estimateMinutes !== undefined &&
-    (raw.estimateMinutes < 0 || raw.estimateMinutes > MAX_SAFE_ESTIMATE_MINUTES)
+    estimateMinutes !== undefined &&
+    (estimateMinutes < 0 || estimateMinutes > MAX_SAFE_ESTIMATE_MINUTES)
   ) {
     return null;
   }
-  const trimmedDue = raw.dueDate?.trim();
+  const trimmedDue = dueDate?.trim();
   if (trimmedDue && !isValidCalendarDateIso(trimmedDue)) {
     return null;
   }
   return {
-    status: raw.status,
-    priority: raw.priority,
+    status,
+    priority,
     ...(trimmedDue ? { dueDate: trimmedDue } : {}),
-    ...(raw.estimateMinutes !== undefined
-      ? { estimateMinutes: raw.estimateMinutes }
-      : {}),
+    ...(estimateMinutes !== undefined ? { estimateMinutes } : {}),
   };
 }
 
@@ -111,35 +113,36 @@ function validateShoppingMeta(raw: unknown): ShoppingMeta | null {
   if (!isSafePlainRecord(raw)) {
     return null;
   }
+  const purchased = raw["purchased"];
+  const quantity = raw["quantity"];
+  const unit = raw["unit"];
+  const estimatedPriceYen = raw["estimatedPriceYen"];
+  const storeName = raw["storeName"];
   if (
-    typeof raw.purchased !== "boolean" ||
-    typeof raw.quantity !== "number" ||
-    !Number.isFinite(raw.quantity) ||
-    raw.quantity < 0 ||
-    raw.quantity > MAX_SAFE_QUANTITY ||
-    !isOptionalString(raw.unit) ||
-    !isOptionalFiniteNumber(raw.estimatedPriceYen) ||
-    !isOptionalString(raw.storeName)
+    typeof purchased !== "boolean" ||
+    typeof quantity !== "number" ||
+    !Number.isFinite(quantity) ||
+    quantity < 0 ||
+    quantity > MAX_SAFE_QUANTITY ||
+    !isOptionalString(unit) ||
+    !isOptionalFiniteNumber(estimatedPriceYen) ||
+    !isOptionalString(storeName)
   ) {
     return null;
   }
   if (
-    raw.estimatedPriceYen !== undefined &&
-    !isValidSafeAmountYen(raw.estimatedPriceYen)
+    estimatedPriceYen !== undefined &&
+    !isValidSafeAmountYen(estimatedPriceYen)
   ) {
     return null;
   }
   return {
-    purchased: raw.purchased,
-    quantity: raw.quantity,
-    ...(raw.unit !== undefined && raw.unit.trim() !== ""
-      ? { unit: raw.unit.trim() }
-      : {}),
-    ...(raw.estimatedPriceYen !== undefined
-      ? { estimatedPriceYen: raw.estimatedPriceYen }
-      : {}),
-    ...(raw.storeName !== undefined && raw.storeName.trim() !== ""
-      ? { storeName: raw.storeName.trim() }
+    purchased,
+    quantity,
+    ...(unit !== undefined && unit.trim() !== "" ? { unit: unit.trim() } : {}),
+    ...(estimatedPriceYen !== undefined ? { estimatedPriceYen } : {}),
+    ...(storeName !== undefined && storeName.trim() !== ""
+      ? { storeName: storeName.trim() }
       : {}),
   };
 }
@@ -148,22 +151,28 @@ function validateSubscriptionMeta(raw: unknown): SubscriptionMeta | null {
   if (!isSafePlainRecord(raw)) {
     return null;
   }
+  const active = raw["active"];
+  const amountYen = raw["amountYen"];
+  const billingCycle = raw["billingCycle"];
+  const nextBillingDate = raw["nextBillingDate"];
+  const paymentMethod = raw["paymentMethod"];
+  const cancelUrl = raw["cancelUrl"];
   if (
-    typeof raw.active !== "boolean" ||
-    !isValidSafeAmountYen(raw.amountYen) ||
-    !isInEnum(raw.billingCycle, BILLING_CYCLES) ||
-    !isOptionalString(raw.nextBillingDate) ||
-    !isOptionalString(raw.paymentMethod) ||
-    !isOptionalString(raw.cancelUrl)
+    typeof active !== "boolean" ||
+    !isValidSafeAmountYen(amountYen) ||
+    !isInEnum(billingCycle, BILLING_CYCLES) ||
+    !isOptionalString(nextBillingDate) ||
+    !isOptionalString(paymentMethod) ||
+    !isOptionalString(cancelUrl)
   ) {
     return null;
   }
-  const trimmedNextBilling = raw.nextBillingDate?.trim();
+  const trimmedNextBilling = nextBillingDate?.trim();
   if (trimmedNextBilling && !isValidCalendarDateIso(trimmedNextBilling)) {
     return null;
   }
   let safeCancelUrl: string | undefined;
-  const trimmedCancelUrl = raw.cancelUrl?.trim();
+  const trimmedCancelUrl = cancelUrl?.trim();
   if (trimmedCancelUrl) {
     const normalized = sanitizeExternalHttpUrl(trimmedCancelUrl);
     if (!normalized) {
@@ -172,12 +181,12 @@ function validateSubscriptionMeta(raw: unknown): SubscriptionMeta | null {
     safeCancelUrl = normalized;
   }
   return {
-    active: raw.active,
-    amountYen: raw.amountYen,
-    billingCycle: raw.billingCycle,
+    active,
+    amountYen,
+    billingCycle,
     ...(trimmedNextBilling ? { nextBillingDate: trimmedNextBilling } : {}),
-    ...(raw.paymentMethod !== undefined && raw.paymentMethod.trim() !== ""
-      ? { paymentMethod: raw.paymentMethod.trim() }
+    ...(paymentMethod !== undefined && paymentMethod.trim() !== ""
+      ? { paymentMethod: paymentMethod.trim() }
       : {}),
     ...(safeCancelUrl ? { cancelUrl: safeCancelUrl } : {}),
   };
@@ -187,31 +196,34 @@ function validatePlaceMeta(raw: unknown): PlaceMeta | null {
   if (!isSafePlainRecord(raw)) {
     return null;
   }
+  const visited = raw["visited"];
+  const area = raw["area"];
+  const addressOrUrl = raw["addressOrUrl"];
+  const rating = raw["rating"];
+  const budgetNote = raw["budgetNote"];
   if (
-    typeof raw.visited !== "boolean" ||
-    !isOptionalString(raw.area) ||
-    !isOptionalString(raw.addressOrUrl) ||
-    !isOptionalFiniteNumber(raw.rating) ||
-    !isOptionalString(raw.budgetNote)
+    typeof visited !== "boolean" ||
+    !isOptionalString(area) ||
+    !isOptionalString(addressOrUrl) ||
+    !isOptionalFiniteNumber(rating) ||
+    !isOptionalString(budgetNote)
   ) {
     return null;
   }
-  if (raw.rating !== undefined && (raw.rating < 0 || raw.rating > 5)) {
+  if (rating !== undefined && (rating < 0 || rating > 5)) {
     return null;
   }
-  const trimmedAddressOrUrl = raw.addressOrUrl?.trim();
+  const trimmedAddressOrUrl = addressOrUrl?.trim();
   if (trimmedAddressOrUrl && hasForbiddenUrlScheme(trimmedAddressOrUrl)) {
     return null;
   }
   return {
-    visited: raw.visited,
-    ...(raw.area !== undefined && raw.area.trim() !== ""
-      ? { area: raw.area.trim() }
-      : {}),
+    visited,
+    ...(area !== undefined && area.trim() !== "" ? { area: area.trim() } : {}),
     ...(trimmedAddressOrUrl ? { addressOrUrl: trimmedAddressOrUrl } : {}),
-    ...(raw.rating !== undefined ? { rating: raw.rating } : {}),
-    ...(raw.budgetNote !== undefined && raw.budgetNote.trim() !== ""
-      ? { budgetNote: raw.budgetNote.trim() }
+    ...(rating !== undefined ? { rating } : {}),
+    ...(budgetNote !== undefined && budgetNote.trim() !== ""
+      ? { budgetNote: budgetNote.trim() }
       : {}),
   };
 }
@@ -220,13 +232,15 @@ function validateIdeaMeta(raw: unknown): IdeaMeta | null {
   if (!isSafePlainRecord(raw)) {
     return null;
   }
-  if (!isOptionalString(raw.category) || !isInEnum(raw.status, IDEA_STATUSES)) {
+  const category = raw["category"];
+  const status = raw["status"];
+  if (!isOptionalString(category) || !isInEnum(status, IDEA_STATUSES)) {
     return null;
   }
   return {
-    status: raw.status,
-    ...(raw.category !== undefined && raw.category.trim() !== ""
-      ? { category: raw.category.trim() }
+    status,
+    ...(category !== undefined && category.trim() !== ""
+      ? { category: category.trim() }
       : {}),
   };
 }
@@ -275,60 +289,74 @@ function validateItem(raw: unknown, index: number): UnirkItem | string {
   if (!isSafePlainRecord(raw)) {
     return `items[${index}] がオブジェクトではありません。`;
   }
+  const id = raw["id"];
+  const kind = raw["kind"];
+  const title = raw["title"];
+  const note = raw["note"];
+  const tags = raw["tags"];
+  const contextIds = raw["contextIds"];
+  const visibility = raw["visibility"];
+  const pinned = raw["pinned"];
+  const archived = raw["archived"];
+  const createdAt = raw["createdAt"];
+  const updatedAt = raw["updatedAt"];
   if (
-    !isNonEmptyString(raw.id) ||
-    !isInEnum<ItemKind>(raw.kind, ITEM_KINDS) ||
-    !isNonEmptyString(raw.title) ||
-    typeof raw.note !== "string" ||
-    !isStringArray(raw.tags) ||
-    !isStringArray(raw.contextIds) ||
-    !isInEnum<VisibilityLevel>(raw.visibility, VISIBILITY_LEVELS) ||
-    typeof raw.pinned !== "boolean" ||
-    typeof raw.archived !== "boolean" ||
-    !isNonEmptyString(raw.createdAt) ||
-    !isNonEmptyString(raw.updatedAt)
+    !isNonEmptyString(id) ||
+    !isInEnum<ItemKind>(kind, ITEM_KINDS) ||
+    !isNonEmptyString(title) ||
+    typeof note !== "string" ||
+    !isStringArray(tags) ||
+    !isStringArray(contextIds) ||
+    !isInEnum<VisibilityLevel>(visibility, VISIBILITY_LEVELS) ||
+    typeof pinned !== "boolean" ||
+    typeof archived !== "boolean" ||
+    !isNonEmptyString(createdAt) ||
+    !isNonEmptyString(updatedAt)
   ) {
     return `items[${index}] の共通フィールドが不正です。`;
   }
 
   const base = {
-    id: raw.id.trim(),
-    title: raw.title.trim(),
-    note: raw.note,
-    tags: [...new Set(raw.tags)],
-    contextIds: [...new Set(raw.contextIds)],
-    visibility: raw.visibility,
-    pinned: raw.pinned,
-    archived: raw.archived,
-    createdAt: raw.createdAt,
-    updatedAt: raw.updatedAt,
+    id: id.trim(),
+    title: title.trim(),
+    note,
+    tags: [...new Set(tags)],
+    contextIds: [...new Set(contextIds)],
+    visibility,
+    pinned,
+    archived,
+    createdAt,
+    updatedAt,
   };
 
-  return buildValidatedItemByKind(raw.kind, base, raw.meta, index);
+  return buildValidatedItemByKind(kind, base, raw["meta"], index);
 }
 
 function validateTag(raw: unknown, index: number): UnirkTag | string {
   if (!isSafePlainRecord(raw)) {
     return `tags[${index}] がオブジェクトではありません。`;
   }
+  const id = raw["id"];
+  const name = raw["name"];
+  const rawColorHex = raw["colorHex"];
+  const visibility = raw["visibility"];
   if (
-    !isNonEmptyString(raw.id) ||
-    !isNonEmptyString(raw.name) ||
-    !isNonEmptyString(raw.colorHex) ||
-    !isInEnum<VisibilityLevel>(raw.visibility, VISIBILITY_LEVELS)
+    !isNonEmptyString(id) ||
+    !isNonEmptyString(name) ||
+    !isNonEmptyString(rawColorHex) ||
+    !isInEnum<VisibilityLevel>(visibility, VISIBILITY_LEVELS)
   ) {
     return `tags[${index}] のフィールドが不正です。`;
   }
-  const colorHex = raw.colorHex.trim();
+  const colorHex = rawColorHex.trim();
   if (!isValidHexColor(colorHex)) {
-    const rawColor: string = raw.colorHex;
-    return `tags[${index}].colorHex が不正な HEX カラーです: ${rawColor.trim()}`;
+    return `tags[${index}].colorHex が不正な HEX カラーです: ${rawColorHex.trim()}`;
   }
   return {
-    id: raw.id.trim(),
-    name: raw.name.trim(),
+    id: id.trim(),
+    name: name.trim(),
     colorHex,
-    visibility: raw.visibility,
+    visibility,
   };
 }
 
@@ -336,22 +364,27 @@ function validateContext(raw: unknown, index: number): UnirkContext | string {
   if (!isSafePlainRecord(raw)) {
     return `contexts[${index}] がオブジェクトではありません。`;
   }
+  const id = raw["id"];
+  const name = raw["name"];
+  const icon = raw["icon"];
+  const isWorkSafe = raw["isWorkSafe"];
+  const sortOrder = raw["sortOrder"];
   if (
-    !isNonEmptyString(raw.id) ||
-    !isNonEmptyString(raw.name) ||
-    !isNonEmptyString(raw.icon) ||
-    typeof raw.isWorkSafe !== "boolean" ||
-    typeof raw.sortOrder !== "number" ||
-    !Number.isFinite(raw.sortOrder)
+    !isNonEmptyString(id) ||
+    !isNonEmptyString(name) ||
+    !isNonEmptyString(icon) ||
+    typeof isWorkSafe !== "boolean" ||
+    typeof sortOrder !== "number" ||
+    !Number.isFinite(sortOrder)
   ) {
     return `contexts[${index}] のフィールドが不正です。`;
   }
   return {
-    id: raw.id.trim(),
-    name: raw.name.trim(),
-    icon: raw.icon.trim(),
-    isWorkSafe: raw.isWorkSafe,
-    sortOrder: raw.sortOrder,
+    id: id.trim(),
+    name: name.trim(),
+    icon: icon.trim(),
+    isWorkSafe,
+    sortOrder,
   };
 }
 
@@ -359,24 +392,29 @@ function validateSettings(raw: unknown): UnirkSettings | string {
   if (!isSafePlainRecord(raw)) {
     return "settings がオブジェクトではありません。";
   }
+  const workModeEnabled = raw["workModeEnabled"];
+  const themeMode = raw["themeMode"];
+  const rawThemeColor = raw["themeColor"];
+  const reducedMotion = raw["reducedMotion"];
+  const activeContextId = raw["activeContextId"];
   if (
-    typeof raw.workModeEnabled !== "boolean" ||
-    !isInEnum<ThemeMode>(raw.themeMode, THEME_MODES) ||
-    !isNonEmptyString(raw.themeColor) ||
-    typeof raw.reducedMotion !== "boolean" ||
-    (raw.activeContextId !== null && !isNonEmptyString(raw.activeContextId))
+    typeof workModeEnabled !== "boolean" ||
+    !isInEnum<ThemeMode>(themeMode, THEME_MODES) ||
+    !isNonEmptyString(rawThemeColor) ||
+    typeof reducedMotion !== "boolean" ||
+    (activeContextId !== null && !isNonEmptyString(activeContextId))
   ) {
     return "settings のフィールドが不正です。";
   }
-  const themeColor = raw.themeColor.trim();
+  const themeColor = rawThemeColor.trim();
   if (!isValidHexColor(themeColor)) {
-    const rawThemeColor: string = raw.themeColor;
     return `settings.themeColor が不正な HEX カラーです: ${rawThemeColor.trim()}`;
   }
 
   let workModeUnlock: UnirkSettings["workModeUnlock"];
-  if (raw.workModeUnlock !== undefined) {
-    const validatedUnlock = validateWorkModeUnlockConfig(raw.workModeUnlock);
+  const rawUnlock = raw["workModeUnlock"];
+  if (rawUnlock !== undefined) {
+    const validatedUnlock = validateWorkModeUnlockConfig(rawUnlock);
     if (typeof validatedUnlock === "string") {
       return validatedUnlock;
     }
@@ -385,11 +423,11 @@ function validateSettings(raw: unknown): UnirkSettings | string {
 
   return {
     id: "default",
-    workModeEnabled: raw.workModeEnabled,
-    themeMode: raw.themeMode,
+    workModeEnabled,
+    themeMode,
     themeColor,
-    reducedMotion: raw.reducedMotion,
-    activeContextId: raw.activeContextId,
+    reducedMotion,
+    activeContextId,
     ...(workModeUnlock ? { workModeUnlock } : {}),
   };
 }
@@ -495,19 +533,20 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     };
   }
 
-  if (parsed.schemaVersion !== 1) {
+  if (parsed["schemaVersion"] !== 1) {
     return {
       ok: false,
-      error: `未対応の schemaVersion です: ${String(parsed.schemaVersion)}`,
+      error: `未対応の schemaVersion です: ${String(parsed["schemaVersion"])}`,
     };
   }
 
-  if (!isNonEmptyString(parsed.exportedAt)) {
+  const exportedAt = parsed["exportedAt"];
+  if (!isNonEmptyString(exportedAt)) {
     return { ok: false, error: "exportedAt が欠落しています。" };
   }
 
   const contexts = validateUniqueEntityList(
-    parsed.contexts,
+    parsed["contexts"],
     MAX_BACKUP_CONTEXTS,
     "contexts",
     validateContext,
@@ -517,7 +556,7 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   }
 
   const tags = validateUniqueEntityList(
-    parsed.tags,
+    parsed["tags"],
     MAX_BACKUP_TAGS,
     "tags",
     validateTag,
@@ -527,7 +566,7 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   }
 
   const items = validateUniqueEntityList(
-    parsed.items,
+    parsed["items"],
     MAX_BACKUP_ITEMS,
     "items",
     validateItem,
@@ -536,17 +575,18 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     return { ok: false, error: items };
   }
 
-  const settingsRes = validateSettings(parsed.settings);
+  const settingsRes = validateSettings(parsed["settings"]);
   if (typeof settingsRes === "string") {
     return { ok: false, error: settingsRes };
   }
 
+  const rawAppTitle = parsed["appTitle"];
   return {
     ok: true,
     payload: {
       schemaVersion: 1,
-      exportedAt: parsed.exportedAt,
-      appTitle: isNonEmptyString(parsed.appTitle) ? parsed.appTitle : "UNIRK",
+      exportedAt,
+      appTitle: isNonEmptyString(rawAppTitle) ? rawAppTitle : "UNIRK",
       items,
       tags,
       contexts,

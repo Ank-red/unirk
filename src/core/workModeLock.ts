@@ -59,17 +59,28 @@ export interface WorkModePinRecord {
 
 /** 標準 Base64 または Base64URL 文字列を Uint8Array へ安全にデコードする */
 export function decodeBase64Flexible(encoded: string): Uint8Array | null {
-  if (typeof encoded !== "string" || encoded.trim().length === 0) {
+  if (typeof encoded !== "string") {
     return null;
   }
-  const normalized = encoded.trim().replace(/-/g, "+").replace(/_/g, "/");
-  const paddingNeeded = (4 - (normalized.length % 4)) % 4;
-  const padded = `${normalized}${"=".repeat(paddingNeeded)}`;
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(padded)) {
+  const trimmed = encoded.trim();
+  if (trimmed.length === 0) {
     return null;
   }
+  const normalized = trimmed.replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
+    return null;
+  }
+  const unpadded = normalized.replace(/=+$/, "");
+  if (unpadded.length === 0 || unpadded.length % 4 === 1) {
+    return null;
+  }
+  const paddingLength = normalized.length - unpadded.length;
+  if (paddingLength > 0 && normalized.length % 4 !== 0) {
+    return null;
+  }
+  const normalizedBase64Url = unpadded.replace(/\+/g, "-").replace(/\//g, "_");
   try {
-    return base64UrlToBytes(encoded);
+    return base64UrlToBytes(normalizedBase64Url);
   } catch {
     return null;
   }
@@ -241,20 +252,24 @@ function validateUnlockPinFields(
   let pinSalt: string | undefined;
   let pinIterations: number | undefined;
 
+  const rawPinHash = raw["pinHash"];
+  const rawPinSalt = raw["pinSalt"];
+  const rawPinIterations = raw["pinIterations"];
+
   if (
-    raw.pinHash !== undefined ||
-    raw.pinSalt !== undefined ||
-    raw.pinIterations !== undefined
+    rawPinHash !== undefined ||
+    rawPinSalt !== undefined ||
+    rawPinIterations !== undefined
   ) {
     if (
-      typeof raw.pinHash !== "string" ||
-      typeof raw.pinSalt !== "string" ||
-      !isValidWorkModePinIterations(raw.pinIterations)
+      typeof rawPinHash !== "string" ||
+      typeof rawPinSalt !== "string" ||
+      !isValidWorkModePinIterations(rawPinIterations)
     ) {
       return "settings.workModeUnlock の PIN ハッシュ設定が不正です。";
     }
-    const hashBytes = decodeBase64Flexible(raw.pinHash);
-    const saltBytes = decodeBase64Flexible(raw.pinSalt);
+    const hashBytes = decodeBase64Flexible(rawPinHash);
+    const saltBytes = decodeBase64Flexible(rawPinSalt);
     if (
       !hashBytes ||
       hashBytes.byteLength !== WORK_MODE_PIN_DERIVED_BYTES ||
@@ -263,9 +278,9 @@ function validateUnlockPinFields(
     ) {
       return "settings.workModeUnlock の PIN ハッシュ長またはソルト長が不正です。";
     }
-    pinHash = raw.pinHash.trim();
-    pinSalt = raw.pinSalt.trim();
-    pinIterations = raw.pinIterations;
+    pinHash = rawPinHash.trim();
+    pinSalt = rawPinSalt.trim();
+    pinIterations = rawPinIterations;
   }
 
   if (pinEnabled && (!pinHash || !pinSalt || !pinIterations)) {
@@ -282,25 +297,24 @@ function validateUnlockPasskeyFields(
   let passkeyCredentialId: string | undefined;
   let passkeyRpId: string | undefined;
 
-  if (raw.passkeyCredentialId !== undefined) {
-    if (
-      typeof raw.passkeyCredentialId !== "string" ||
-      !raw.passkeyCredentialId.trim()
-    ) {
+  const rawCredId = raw["passkeyCredentialId"];
+  if (rawCredId !== undefined) {
+    if (typeof rawCredId !== "string" || !rawCredId.trim()) {
       return "settings.workModeUnlock.passkeyCredentialId が不正です。";
     }
-    const credBytes = decodeBase64Flexible(raw.passkeyCredentialId);
+    const credBytes = decodeBase64Flexible(rawCredId);
     if (!credBytes || credBytes.byteLength === 0) {
       return "settings.workModeUnlock.passkeyCredentialId の Base64 形式が不正です。";
     }
-    passkeyCredentialId = raw.passkeyCredentialId.trim();
+    passkeyCredentialId = rawCredId.trim();
   }
 
-  if (raw.passkeyRpId !== undefined) {
-    if (typeof raw.passkeyRpId !== "string" || !raw.passkeyRpId.trim()) {
+  const rawRpId = raw["passkeyRpId"];
+  if (rawRpId !== undefined) {
+    if (typeof rawRpId !== "string" || !rawRpId.trim()) {
       return "settings.workModeUnlock.passkeyRpId が不正です。";
     }
-    passkeyRpId = raw.passkeyRpId.trim();
+    passkeyRpId = rawRpId.trim();
   }
 
   if (passkeyEnabled && !passkeyCredentialId) {
@@ -321,33 +335,36 @@ export function validateWorkModeUnlockConfig(
   if (!isSafePlainRecord(raw)) {
     return "settings.workModeUnlock がオブジェクトではありません。";
   }
+  const enabled = raw["enabled"];
+  const pinEnabled = raw["pinEnabled"];
+  const passkeyEnabled = raw["passkeyEnabled"];
   if (
-    typeof raw.enabled !== "boolean" ||
-    typeof raw.pinEnabled !== "boolean" ||
-    typeof raw.passkeyEnabled !== "boolean"
+    typeof enabled !== "boolean" ||
+    typeof pinEnabled !== "boolean" ||
+    typeof passkeyEnabled !== "boolean"
   ) {
     return "settings.workModeUnlock のフラグが不正です。";
   }
 
-  const pinFields = validateUnlockPinFields(raw, raw.pinEnabled);
+  const pinFields = validateUnlockPinFields(raw, pinEnabled);
   if (typeof pinFields === "string") {
     return pinFields;
   }
 
-  const passkeyFields = validateUnlockPasskeyFields(raw, raw.passkeyEnabled);
+  const passkeyFields = validateUnlockPasskeyFields(raw, passkeyEnabled);
   if (typeof passkeyFields === "string") {
     return passkeyFields;
   }
 
   return {
-    enabled: raw.enabled,
-    pinEnabled: raw.pinEnabled,
+    enabled,
+    pinEnabled,
     ...(pinFields.pinHash ? { pinHash: pinFields.pinHash } : {}),
     ...(pinFields.pinSalt ? { pinSalt: pinFields.pinSalt } : {}),
     ...(pinFields.pinIterations !== undefined
       ? { pinIterations: pinFields.pinIterations }
       : {}),
-    passkeyEnabled: raw.passkeyEnabled,
+    passkeyEnabled,
     ...(passkeyFields.passkeyCredentialId
       ? { passkeyCredentialId: passkeyFields.passkeyCredentialId }
       : {}),
@@ -392,21 +409,24 @@ export function normalizePinLockoutState(
     return createInitialPinLockoutState(safeNow);
   }
 
+  const failedAttemptsField = raw["failedAttempts"];
   const rawAttempts =
-    typeof raw.failedAttempts === "number" &&
-    Number.isInteger(raw.failedAttempts) &&
-    raw.failedAttempts >= 0
-      ? Math.min(raw.failedAttempts, WORK_MODE_PIN_MAX_FAILED_ATTEMPTS)
+    typeof failedAttemptsField === "number" &&
+    Number.isInteger(failedAttemptsField) &&
+    failedAttemptsField >= 0
+      ? Math.min(failedAttemptsField, WORK_MODE_PIN_MAX_FAILED_ATTEMPTS)
       : 0;
 
+  const lockedUntilField = raw["lockedUntilMs"];
   const rawLockedUntil =
-    typeof raw.lockedUntilMs === "number" && Number.isFinite(raw.lockedUntilMs)
-      ? raw.lockedUntilMs
+    typeof lockedUntilField === "number" && Number.isFinite(lockedUntilField)
+      ? lockedUntilField
       : null;
 
+  const updatedAtField = raw["updatedAt"];
   const updatedAt =
-    typeof raw.updatedAt === "string" && raw.updatedAt.trim().length > 0
-      ? raw.updatedAt
+    typeof updatedAtField === "string" && updatedAtField.trim().length > 0
+      ? updatedAtField
       : new Date(safeNow).toISOString();
 
   if (rawLockedUntil !== null) {

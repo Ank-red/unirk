@@ -2,6 +2,7 @@
 
 import "beercss";
 import "material-dynamic-colors";
+import "@ankred/toolkit-ui/styles.css";
 import "./app.css";
 import { mount } from "svelte";
 import { registerSW } from "virtual:pwa-register";

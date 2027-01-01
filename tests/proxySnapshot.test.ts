@@ -17,8 +17,9 @@ describe("structuredClone Proxy トラップ回帰テスト ($state.snapshot 漏
 
   it("clonePlain を通した UnirkSettings / UnirkItem / PinLockoutState は structuredClone に成功する", () => {
     const demo = createDemoDataset();
+    const firstItem = demo.items[0]!;
     const proxiedSettings = wrapDeepProxy({ ...DEFAULT_SETTINGS });
-    const proxiedItem = wrapDeepProxy(demo.items[0]);
+    const proxiedItem = wrapDeepProxy(firstItem);
     const proxiedLockout = wrapDeepProxy(createInitialPinLockoutState());
 
     expect(() => structuredClone(clonePlain(proxiedSettings))).not.toThrow();
@@ -26,8 +27,8 @@ describe("structuredClone Proxy トラップ回帰テスト ($state.snapshot 漏
     expect(() => structuredClone(clonePlain(proxiedLockout))).not.toThrow();
 
     const clonedItem = structuredClone(clonePlain(proxiedItem));
-    expect(clonedItem.id).toBe(demo.items[0].id);
-    expect(clonedItem.kind).toBe(demo.items[0].kind);
-    expect(clonedItem.meta).toEqual(demo.items[0].meta);
+    expect(clonedItem.id).toBe(firstItem.id);
+    expect(clonedItem.kind).toBe(firstItem.kind);
+    expect(clonedItem.meta).toEqual(firstItem.meta);
   });
 });

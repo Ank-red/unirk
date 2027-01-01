@@ -1,5 +1,7 @@
 <!-- 設定画面：外観・バックアップ・データメンテナンス・アプリ内蔵使い方ガイド -->
 <script lang="ts">
+  import { SettingsAboutPanel } from "@ankred/toolkit-ui/svelte";
+  import type { SettingsChangelogRelease } from "@ankred/toolkit-ui/types";
   import { formatLocalDateIso } from "../core/privacyFilter.ts";
   import { THEME_COLOR_PRESETS } from "../core/types.ts";
   import type { ThemeMode } from "../core/types.ts";
@@ -10,8 +12,12 @@
 
   let confirmRestoreSource = $state<string | null>(null);
   let confirmClearAll = $state(false);
-  let showChangelog = $state(false);
   let backupFileInput: HTMLInputElement | undefined = $state();
+  const changelog: readonly SettingsChangelogRelease[] = Array.isArray(
+    __APP_CHANGELOG__,
+  )
+    ? (__APP_CHANGELOG__ as readonly SettingsChangelogRelease[])
+    : [];
 
   $effect(() => {
     if (unirkState.workModeEnabled) {
@@ -272,43 +278,25 @@
     </nav>
   </article>
 
+  <SettingsAboutPanel
+    appName={__APP_TITLE__}
+    version={__APP_VERSION__}
+    description={__APP_DESCRIPTION__}
+    license={__APP_LICENSE__}
+    author={__APP_AUTHOR_NAME__}
+    authorUrl={__APP_AUTHOR_URL__}
+    repositoryUrl={__APP_REPOSITORY_URL__}
+    icon="layers"
+    {changelog}
+  />
+
   <article class="border">
     <nav class="wrap">
       <i aria-hidden="true">menu_book</i>
       <div class="max unirk-minw0">
         <h6 class="small bold">使い方・概要ガイド</h6>
-        <p class="small-text">
-          {__APP_TITLE__} v{__APP_VERSION__} ・ {__APP_LICENSE__}
-        </p>
       </div>
-      {#if __APP_CHANGELOG__.length > 0}
-        <button
-          type="button"
-          class="border small"
-          onclick={() => {
-            showChangelog = !showChangelog;
-          }}
-        >
-          <i aria-hidden="true">history</i>
-          <span>{showChangelog ? "変更履歴を閉じる" : "変更履歴を表示"}</span>
-        </button>
-      {/if}
     </nav>
-
-    {#if showChangelog && __APP_CHANGELOG__.length > 0}
-      <article class="border">
-        <h6 class="small bold">更新履歴</h6>
-        {#each __APP_CHANGELOG__ as rel (rel.version)}
-          <div class="small-space"></div>
-          <div class="bold small-text">{rel.version}（{rel.date}）</div>
-          <ul class="unirk-changelog-list">
-            {#each rel.commits as entry (entry.hash)}
-              <li class="small-text">{entry.summary}</li>
-            {/each}
-          </ul>
-        {/each}
-      </article>
-    {/if}
 
     {#if __APP_README_HTML__}
       <div class="small-space"></div>
@@ -326,10 +314,5 @@
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 999px;
-  }
-
-  .unirk-changelog-list {
-    margin: 0.25rem 0 0;
-    padding-left: 1.25rem;
   }
 </style>

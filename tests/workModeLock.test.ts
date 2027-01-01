@@ -204,4 +204,23 @@ describe("仕事モード解除保護 (workModeLock)", () => {
     );
     expect(clamped.lockedUntilMs).toBe(t0 + WORK_MODE_PIN_LOCKOUT_DURATION_MS);
   });
+
+  test("decodeBase64Flexible が前後空白付きの標準 Base64・Base64URL を正規化デコードし不正長を拒否する", () => {
+    // 0xfb, 0xff, 0xbf -> 標準 Base64 "+/+/" / Base64URL "-_-_"
+    const fromStdWithSpaces = decodeBase64Flexible("  +/+/  ");
+    const fromUrl = decodeBase64Flexible("-_-_");
+    expect(Array.from(fromStdWithSpaces ?? [])).toEqual([0xfb, 0xff, 0xbf]);
+    expect(Array.from(fromUrl ?? [])).toEqual([0xfb, 0xff, 0xbf]);
+
+    // 2 バイト (0xfb, 0xff) -> 標準 Base64 "+/8=" / パディング省略 "+/8"
+    expect(Array.from(decodeBase64Flexible("  +/8= ") ?? [])).toEqual([
+      0xfb, 0xff,
+    ]);
+    expect(Array.from(decodeBase64Flexible("-_8") ?? [])).toEqual([0xfb, 0xff]);
+
+    // 不正長 (len % 4 === 1) や不正パディングは null
+    expect(decodeBase64Flexible("abcde")).toBeNull();
+    expect(decodeBase64Flexible("ab=")).toBeNull();
+    expect(decodeBase64Flexible("   ")).toBeNull();
+  });
 });

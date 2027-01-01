@@ -46,6 +46,9 @@ describe("入力・境界セキュリティ検証 (validation)", () => {
     expect(sanitizeExternalHttpUrl("vbscript:msgbox(1)")).toBeNull();
     expect(sanitizeExternalHttpUrl("file:///etc/passwd")).toBeNull();
     expect(sanitizeExternalHttpUrl("//evil.example/phish")).toBeNull();
+    expect(
+      sanitizeExternalHttpUrl("https://user:pass@example.com/"),
+    ).toBeNull();
     expect(sanitizeExternalHttpUrl("千代田区神保町 1-1")).toBeNull();
   });
 

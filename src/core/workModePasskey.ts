@@ -200,20 +200,23 @@ export function loadSavedPasskeyMeta(
     if (!isSafePlainRecord(parsed)) {
       return null;
     }
+    const credentialId = parsed["credentialId"];
+    const rpId = parsed["rpId"];
+    const registeredAt = parsed["registeredAt"];
     if (
-      typeof parsed.credentialId !== "string" ||
-      !parsed.credentialId.trim() ||
-      typeof parsed.rpId !== "string" ||
-      !parsed.rpId.trim()
+      typeof credentialId !== "string" ||
+      !credentialId.trim() ||
+      typeof rpId !== "string" ||
+      !rpId.trim()
     ) {
       return null;
     }
     return {
-      credentialId: parsed.credentialId.trim(),
-      rpId: parsed.rpId.trim(),
+      credentialId: credentialId.trim(),
+      rpId: rpId.trim(),
       registeredAt:
-        typeof parsed.registeredAt === "string"
-          ? parsed.registeredAt
+        typeof registeredAt === "string"
+          ? registeredAt
           : new Date().toISOString(),
     };
   } catch {

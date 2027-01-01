@@ -1,4 +1,4 @@
-import { createAppDefines } from "@ankred/toolkit-dev/vite";
+import { createAppDefines, readmeAssetsPlugin } from "@ankred/toolkit-dev/vite";
 import { beerCssFontSanitizerPlugin } from "@ankred/toolkit-ui/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
@@ -10,6 +10,7 @@ export default defineConfig({
     transformer: "lightningcss",
   },
   plugins: [
+    readmeAssetsPlugin({ rootDir: import.meta.dirname }),
     beerCssFontSanitizerPlugin(),
     svelte(),
     VitePWA({
@@ -76,8 +77,11 @@ export default defineConfig({
   ],
   define: createAppDefines({
     packageJson,
+    cwd: import.meta.dirname,
     includeChangelog: true,
+    changelogFormat: "releases",
     includeReadme: true,
+    rewriteReadmeRelativeLinks: true,
   }),
   server: {
     port: 5173,
